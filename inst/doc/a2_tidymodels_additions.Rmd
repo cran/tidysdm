@@ -1,6 +1,9 @@
 ---
 title: "Examples of additional tidymodels features"
-output: rmarkdown::html_vignette
+output: 
+  rmarkdown::html_vignette:
+    toc: true
+  
 #output: rmarkdown::pdf_document
 vignette: >
   %\VignetteIndexEntry{Examples of additional tidymodels features}
@@ -13,14 +16,15 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
-# set options to limit threads used by imported libraries
-options(cores=2)
-options(mc.cores=2)
 # xgboost uses data.table
 data.table::setDTthreads(2)
+RhpcBLASctl::blas_set_num_threads(2)
+RhpcBLASctl::omp_set_num_threads(2)
+
+download_data <- FALSE
+# note that data were created in the overview vignette
 ```
 
-# Additional features of `tidymodels`
 
 In this vignette, we illustrate how a number of features from `tidymodels` can
 be used to enhance a conventional SDM pipeline. We recommend users first become familiar with `tidymodels`;
@@ -28,6 +32,8 @@ there are a number of excellent tutorials (both introductory and advanced) on it
 We reuse the example on the Iberian lizard that we used
 in the 
 [`tidysdm` overview](https://evolecolgroup.github.io/tidysdm/articles/a0_tidysdm_overview.html) article.
+
+
 
 # Exploring models with `DALEX`
 
@@ -40,7 +46,7 @@ Here we demonstrate how to use [DALEX](https://modeloriented.github.io/DALEX/), 
 that has methods to deal with `tidymodels`. `tidysdm` contains additional functions that
 allow use to use the DALEX functions directly on `tidysdm` ensembles. 
 
-We will use a simple ensemble that we built in the 
+We will use a simple ensemble that we built in the overview vignette.
 
 ```{r}
 library(tidysdm)
@@ -102,7 +108,7 @@ analogous to the one that we generated in the [`tidysdm` overview](https://evole
 ```{r}
 library(tidysdm)
 library(sf)
-lacerta_thin <- readRDS(system.file("extdata/lacerta_climate_sf.RDS",
+lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
   package = "tidysdm"
 ))
 ```
@@ -127,14 +133,17 @@ check_splits_balance(lacerta_initial, class)
 We can now extract the training set from our `lacerta_initial` split, and sample
 folds to set up cross validation (note that we set the `cellsize` and `offset`
 based on the full dataset, `lacerta_thin`; this allows us to use the same grid 
-we used for the `initial_split`).
+we used for the `initial_split`). In this example, we also have add a very small number
+to the offset to avoid an error in the `spatial_block_cv` function arising from
+some points falling on the boundary of the grid cells). This is often not necessary,
+so only introduce this if you encounter an error.
 ```{r training_cv, fig.width=6, fig.height=4}
 set.seed(1005)
 lacerta_training <- training(lacerta_initial)
 lacerta_cv <- spatial_block_cv(lacerta_training,
   v = 5,
   cellsize = grid_cellsize(lacerta_thin),
-  offset = grid_offset(lacerta_thin)
+  offset = grid_offset(lacerta_thin) + 0.00001
 )
 autoplot(lacerta_cv)
 ```
@@ -185,8 +194,8 @@ lacerta_models <-
       rf = sdm_spec_rf(),
       # svm specs with tuning
       svm = parsnip::svm_poly(
-        cost = tune(),
-        degree = tune()
+        cost = tune::tune(),
+        degree = tune::tune()
       ) %>%
         parsnip::set_engine("kernlab") %>%
         parsnip::set_mode("classification")
@@ -263,7 +272,7 @@ lacerta_stack <-
   add_candidates(lacerta_models) %>%
   # determine how to combine their predictions
   blend_predictions() %>%
-  # fit the candidates with non-zero weights (i.e.non-zero stacking coefficients)
+  # fit candidates with non-zero weights (i.e. non-zero stacking coefficients)
   fit_members()
 
 autoplot(lacerta_stack, type = "weights")
@@ -292,7 +301,7 @@ sdm_metric_set()(data = lacerta_test_pred, truth = class, .pred_presence)
 
 We can now make predictions with this stacked ensemble. We start by extracting the climate for the variables of interest
 
-```{r eval=FALSE}
+```{r eval=download_data}
 download_dataset("WorldClim_2.1_10m")
 climate_vars <- lacerta_rec_all$var_info %>%
   filter(role == "predictor") %>%
@@ -306,10 +315,9 @@ climate_present <- pastclim::region_slice(
 )
 ```
 
-```{r echo=FALSE, results='hide'}
-terra::gdal(warn = 3)
-climate_present <- terra::rast(
-  system.file("extdata/lacerta_climate_present_10m.nc", package = "tidysdm")
+```{r echo=FALSE, results='hide', eval=!download_data}
+climate_present <- terra::readRDS(
+  system.file("extdata/lacerta_climate_present_10m.rds", package = "tidysdm")
 )
 climate_vars <- lacerta_rec_all$var_info %>%
   filter(role == "predictor") %>%
@@ -332,4 +340,116 @@ ggplot() +
   geom_sf(data = lacerta_thin %>% filter(class == "presence"))
 ```
 
+# Using multi-level factors as predictors
 
+Most machine learning algorithms do not natively use multilevel factors as predictors.
+The solution is to create dummy variables, which are binary variables that represent
+the levels of the factor. In `tidymodels`, this is done using the `step_dummy` function.
+
+Let's create a factor variable with 3 levels based on altitude.
+```{r}
+library(tidysdm)
+# load the dataset
+lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
+  package = "tidysdm"
+))
+# create a topography variable with 3 levels based on altitude
+lacerta_thin$topography <- cut(lacerta_thin$altitude,
+  breaks = c(-Inf, 200, 800, Inf),
+  labels = c("plains", "hills", "mountains")
+)
+table(lacerta_thin$topography)
+```
+
+We then create the recipe by adding a step to create dummy variables for the `topography` variable.
+```{r}
+# subset to variable of interest
+lacerta_thin <- lacerta_thin %>% select(
+  class, bio05, bio06, bio12,
+  bio15, topography
+)
+
+lacerta_rec <- recipe(lacerta_thin, formula = class ~ .) %>%
+  step_dummy(topography)
+lacerta_rec
+```
+
+Let's us see what this does:
+```{r}
+lacerta_prep <- prep(lacerta_rec)
+summary(lacerta_prep)
+```
+We have added two "derived" variables, *topography_hills* and *topography_mountains*, which are binary
+variables that 
+allow us to code topography (with plains
+being used as the reference level, which is coded by both hills and mountains being 0 for a given location).
+We can look at the first few rows of the data to see the new variables by baking the recipe:
+
+```{r}
+lacerta_bake <- bake(lacerta_prep, new_data = lacerta_thin)
+glimpse(lacerta_bake)
+```
+
+We can now run the sdm as usual:
+```{r}
+# define the models
+lacerta_models <-
+  # create the workflow_set
+  workflow_set(
+    preproc = list(default = lacerta_rec),
+    models = list(
+      # the standard glm specs
+      glm = sdm_spec_glm(),
+      # rf specs with tuning
+      rf = sdm_spec_rf()
+    ),
+    # make all combinations of preproc and models,
+    cross = TRUE
+  ) %>%
+  # tweak controls to store information needed later to create the ensemble
+  option_add(control = control_ensemble_grid())
+# tune
+set.seed(100)
+lacerta_cv <- spatial_block_cv(lacerta_thin, v = 3)
+lacerta_models <-
+  lacerta_models %>%
+  workflow_map("tune_grid",
+    resamples = lacerta_cv, grid = 3,
+    metrics = sdm_metric_set(), verbose = TRUE
+  )
+# fit the ensemble
+lacerta_ensemble <- simple_ensemble() %>%
+  add_member(lacerta_models, metric = "boyce_cont")
+```
+
+We can now verify that the dummy variables were used by extracting the model fit from
+one of the models in the ensemble:
+```{r}
+lacerta_ensemble$workflow[[1]] %>% extract_fit_parsnip()
+```
+
+We can see that we have coefficients for *topography_hills* and *topography_mountains*.
+
+Let us now predict the presence of the lizard in the Iberian Peninsula using the ensemble. Note that,
+for `predict_raster()` to work, the name and levels for a categorical variable need to match with those used
+when training the models (i.e. in the recipe with `step_dummy()`):
+```{r}
+climate_present <- terra::readRDS(
+  system.file("extdata/lacerta_climate_present_10m.rds",
+    package = "tidysdm"
+  )
+)
+# first we add a topography variable to the climate data
+climate_present$topography <- climate_present$altitude
+climate_present$topography <- terra::classify(climate_present$topography,
+  rcl = c(-Inf, 200, 800, Inf),
+  include.lowest = TRUE,
+  brackets = TRUE
+)
+library(terra)
+levels(climate_present$topography) <-
+  data.frame(ID = c(0, 1, 2), topography = c("plains", "hills", "mountains"))
+# now we can predict
+predict_factor <- predict_raster(lacerta_ensemble, climate_present)
+plot(predict_factor)
+```

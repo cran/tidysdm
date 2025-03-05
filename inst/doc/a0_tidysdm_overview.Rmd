@@ -6,9 +6,6 @@ vignette: >
   %\VignetteIndexEntry{tidysdm overview}
   %\VignetteEncoding{UTF-8}
   %\VignetteEngine{knitr::rmarkdown}
-editor_options: 
-  markdown: 
-    wrap: 72
 ---
 
 ```{r, include = FALSE}
@@ -16,11 +13,18 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
-# set options to limit threads used by imported libraries
-options(cores=2)
-options(mc.cores=2)
 # xgboost uses data.table
 data.table::setDTthreads(2)
+RhpcBLASctl::blas_set_num_threads(2)
+RhpcBLASctl::omp_set_num_threads(2)
+
+# set the two variables below to FALSE for a normal vignette using the data
+# included in the package
+download_data <- FALSE
+create_sample_data <- FALSE
+if (create_sample_data) {
+  download_data <- TRUE # we need to download the data to create the sample data
+}
 ```
 
 # SDMs with `tidymodels`
@@ -60,14 +64,17 @@ from GBIF Occurrence Download (6 July 2023)
 the `tidysdm` package:
 
 ```{r load_presences}
- data(lacerta)
- lacerta
+data(lacerta)
+head(lacerta)
 ```
 
 Alternatively, we can easily access and manipulate this dataset using
-`rbgif`:
+`rbgif`. Note that the data from GBIF often requires some level of cleaning. Here
+we will use a simple cleaning function from the `CoordinateCleaner`; in general,
+we recommend to inspect the data that are flagged as problematic, rather than
+just accepting them as we do here:
 
-```{r download_presences, eval = FALSE}
+```{r download_presences, eval = download_data}
 # download presences
 library(rgbif)
 occ_download_get(key = "0068808-230530130749713", path = tempdir())
@@ -75,22 +82,34 @@ occ_download_get(key = "0068808-230530130749713", path = tempdir())
 library(readr)
 distrib <- read_delim(file.path(tempdir(), "0068808-230530130749713.zip"))
 # keep the necessary columns and rename them
-lacerta <- distrib %>% select(gbifID, decimalLatitude, decimalLongitude) %>%
+lacerta <- distrib %>%
+  select(gbifID, decimalLatitude, decimalLongitude) %>%
   rename(ID = gbifID, latitude = decimalLatitude, longitude = decimalLongitude)
+# clean up the data
+library(CoordinateCleaner)
+lacerta <- clean_coordinates(
+  x = lacerta,
+  lon = "longitude",
+  lat = "latitude",
+  species = "ID",
+  value = "clean"
+)
 ```
-
+```{r echo=FALSE, results='hide', eval=create_sample_data}
+usethis::use_data(lacerta, overwrite = TRUE)
+```
 
 # Preparing your data
 
 First, let us visualise our presences by plotting on a map. `tidysdm`
 works with `sf` objects to represent locations, so we will cast our
 coordinates into an `sf` object, and set its projections to standard
-'lonlat' (`crs` = 4326).
+'lonlat' using the proj4 string "+proj=longlat".
 
 ```{r cast_to_sf}
 library(sf)
 lacerta <- st_as_sf(lacerta, coords = c("longitude", "latitude"))
-st_crs(lacerta) <- 4326
+st_crs(lacerta) <- "+proj=longlat"
 ```
 
 It is usually advisable to plot the locations directly on the raster
@@ -103,11 +122,11 @@ palaeoclimatic reconstructions, it also provides convenient functions to
 access present day reconstructions and future projections. `pastclim`
 has a handy function to get the land mask for the available datasets,
 which we can use as background for our locations. We will cut the raster
-to the Iberian peninsula, where our lizard lives. For this simply
-illustration, we will not bother to project the raster, but an equal
-area projection would be desirable...
+to the Iberian peninsula, where our lizard lives. 
 
-```{r land_mask, eval=FALSE}
+For this example:
+
+```{r land_mask, eval= download_data}
 library(pastclim)
 download_dataset(dataset = "WorldClim_2.1_10m")
 land_mask <-
@@ -122,22 +141,31 @@ iberia_poly <-
     -9.8 43.3))"
   )
 
-crs(iberia_poly) <- "lonlat"
+crs(iberia_poly) <- "+proj=longlat"
 # crop the extent
 land_mask <- crop(land_mask, iberia_poly)
 # and mask to the polygon
 land_mask <- mask(land_mask, iberia_poly)
 ```
 
-```{r echo=FALSE, results='hide'}
+```{r land_mask_save, echo=FALSE, results = 'hide', eval=create_sample_data}
+terra::saveRDS(land_mask, "../inst/extdata/lacerta_land_mask.rds")
+```
+
+
+```{r land_mask_load, echo=FALSE, eval=!download_data}
 library(pastclim)
 set_data_path(on_CRAN = TRUE)
 # Iberia peninsula extension
-iberia_poly <- terra::vect("POLYGON((-9.8 43.3,-7.8 44.1,-2.0 43.7,3.6 42.5,3.8 41.5,1.3 40.8,0.3 39.5,0.9 38.6,-0.4 37.5,-1.6 36.7,-2.3 36.3,-4.1 36.4,-4.5 36.4,-5.0 36.1,-5.6 36.0,-6.3 36.0,-7.1 36.9,-9.5 36.6,-9.4 38.0,-10.6 38.9,-9.5 40.8,-9.8 43.3))")
-
-crs(iberia_poly) <- "lonlat"
-gdal(warn = 3)
-land_mask <- rast(system.file("extdata/lacerta_land_mask.nc",
+iberia_poly <-
+  terra::vect(
+    "POLYGON((-9.8 43.3,-7.8 44.1,-2.0 43.7,3.6 42.5,3.8 41.5,1.3 40.8,0.3 39.5,
+     0.9 38.6,-0.4 37.5,-1.6 36.7,-2.3 36.3,-4.1 36.4,-4.5 36.4,-5.0 36.1,
+    -5.6 36.0,-6.3 36.0,-7.1 36.9,-9.5 36.6,-9.4 38.0,-10.6 38.9,-9.5 40.8,
+    -9.8 43.3))"
+  )
+crs(iberia_poly) <- "+proj=longlat"
+land_mask <- terra::readRDS(system.file("extdata/lacerta_land_mask.rds",
   package = "tidysdm"
 ))
 ```
@@ -150,15 +178,52 @@ library(tidyterra)
 library(ggplot2)
 ggplot() +
   geom_spatraster(data = land_mask, aes(fill = land_mask_1985)) +
-  geom_sf(data = lacerta) + scale_fill_gradient(na.value = "transparent")
+  geom_sf(data = lacerta) +
+  guides(fill = "none")
+```
 
+# Map projection
+
+Before we start thinning the data we need to make sure that all our data (points and rasters) have the same geographic coordinate reference system (CRS) by projecting them. In some of the pipeline steps (e.g. thinning data, measuring areas) using an equal area projection may make a significant difference, especially for large-scale projects.
+
+You can use the website `projectionwizard.org` (https://link.springer.com/chapter/10.1007/978-3-319-51835-0_9) 
+to find an appropriate equal area projection for any region. 
+
+To define our projection within the code, we will use a proj4 string, which provides information on the type of projection, its parameters and the units of distance in which the new coordinates will be expressed (if you are using `projectionwizard.org` it will provide yo  with the string as well). 
+
+In this case, we will use a Albers Equal Area Conic projection centred on the Iberian peninsula, with km as units. The proj4 string is:
+
+```{r}
+iberia_proj4 <-
+  "+proj=aea +lon_0=-4.0 +lat_1=36.8 +lat_2=42.6 +lat_0=39.7 +datum=WGS84 +units=m +no_defs"
+```
+
+For rasters (maps), we use the `terra` function `project` to change the CRS. We pass the raster object and the proj4 string as arguments:
+
+```{r}
+land_mask <- terra::project(land_mask, y = iberia_proj4)
+```
+
+Now we need to project the data points to the same CRS as the raster. We will do so using the appropriate `sf` function:
+
+```{r}
+lacerta <- st_transform(lacerta, iberia_proj4)
+```
+
+Plotting the data, we will see that the shape of the land mask has slightly changed following the new projection.
+
+```{r project_iberia, fig.width=6, fig.height=4}
+ggplot() +
+  geom_spatraster(data = land_mask, aes(fill = land_mask_1985)) +
+  geom_sf(data = lacerta) +
+  guides(fill = "none")
 ```
 
 
 # Thinning step
 
-Now, we thin the observations to have one per cell in the raster (it
-would be better if we had an equal area projection...):
+Now, we thin the observations to have one per cell in the raster (given
+our project, each cell is approximately the same size):
 
 ```{r thin_by_cell}
 set.seed(1234567)
@@ -166,16 +231,23 @@ lacerta <- thin_by_cell(lacerta, raster = land_mask)
 nrow(lacerta)
 ```
 
+```{r}
+pres_data <- terra::extract(land_mask, lacerta)
+summary(pres_data)
+```
+
+
 ```{r plot_thin_by_cell, fig.width=6, fig.height=4}
 ggplot() +
   geom_spatraster(data = land_mask, aes(fill = land_mask_1985)) +
-  geom_sf(data = lacerta) + scale_fill_gradient(na.value = "transparent")
+  geom_sf(data = lacerta) +
+  guides(fill = "none")
 ```
 
-Now, we thin further to remove points that are closer than 20km.
-However, note that the standard map units for a 'lonlat' projection are
-meters. `tidysdm` provides a convening conversion function, `km2m()`, to
-avoid having to write lots of zeroes):
+Now, we thin further to remove points that are closer than 20km. As the units
+of our projection are m (the default for most projections), we use a
+a convenient conversion function, `km2m()`, to
+avoid having to write lots of zeroes:
 
 ```{r thin_by_dist}
 set.seed(1234567)
@@ -188,7 +260,8 @@ Let's see what we have left of our points:
 ```{r plot_thin_by_dist, fig.width=6, fig.height=4}
 ggplot() +
   geom_spatraster(data = land_mask, aes(fill = land_mask_1985)) +
-  geom_sf(data = lacerta_thin) + scale_fill_gradient(na.value = "transparent")
+  geom_sf(data = lacerta_thin) +
+  guides(fill = "none")
 ```
 
 We now need to select points that represent the potential available area
@@ -206,38 +279,60 @@ covering the same geographic region of the Iberian peninsula from GBIF
 <https://doi.org/10.15468/dl.53js5z>:
 
 ```{r download_background, eval=FALSE}
-# download presences
 library(rgbif)
-# download file
 occ_download_get(key = "0121761-240321170329656", path = tempdir())
-# read file
 library(readr)
-backg_distrib <- readr::read_delim(file.path(tempdir(), "0121761-240321170329656.zip"))
-
+backg_distrib <- readr::read_delim(file.path(
+  tempdir(),
+  "0121761-240321170329656.zip"
+))
 # keep the necessary columns
-lacertidae_background <- backg_distrib %>% select(gbifID, decimalLatitude, decimalLongitude) %>%
+lacertidae_background <- backg_distrib %>%
+  select(gbifID, decimalLatitude, decimalLongitude) %>%
   rename(ID = gbifID, latitude = decimalLatitude, longitude = decimalLongitude)
-
-lacertidae_background <- st_as_sf(lacertidae_background, coords = c("longitude", "latitude"))
-st_crs(lacertidae_background) <- 4326
 ```
 
+In this case as well, we need to use the appropriate projection (the same defined before) for the background. If the projections do not correspond the analyses will stop giving an error message. 
+
+```{r projection_background, eval=FALSE}
+# convert to an sf object
+lacertidae_background <- st_as_sf(lacertidae_background,
+  coords = c("longitude", "latitude")
+)
+
+st_crs(lacertidae_background) <- "+proj=longlat"
+lacertidae_background <- st_transform(lacertidae_background, crs = iberia_proj4)
+```
+```{r echo=FALSE, results='hide', eval=create_sample_data}
+usethis::use_data(lacertidae_background, overwrite = TRUE)
+```
 
 ```{r echo=FALSE}
 data("lacertidae_background")
-lacertidae_background <- st_as_sf(lacertidae_background, coords = c("longitude", "latitude"))
-st_crs(lacertidae_background) <- 4326
+lacertidae_background <- st_as_sf(lacertidae_background,
+  coords = c("longitude", "latitude")
+)
+st_crs(lacertidae_background) <- "+proj=longlat"
+lacertidae_background <- st_transform(lacertidae_background, crs = iberia_proj4)
 ```
 
 We need to convert these observations into a raster whose values are the
 number of records (which will be later used to determine how likely each
-cell is to be used as a background point):
+cell is to be used as a background point). We will also mask the resulting background raster to match the land mask of interest.
 
-```{r background_to_raster}
-lacertidae_background_raster <- rasterize(lacertidae_background, land_mask, fun = "count")
-
-plot(lacertidae_background_raster)
-
+```{r background_to_raster, fig.width=6, fig.height=4}
+lacertidae_background_raster <- rasterize(lacertidae_background,
+  land_mask,
+  fun = "count"
+)
+lacertidae_background_raster <- mask(
+  lacertidae_background_raster,
+  land_mask
+)
+ggplot() +
+  geom_spatraster(data = lacertidae_background_raster, aes(fill = count)) +
+  scale_fill_viridis_b(na.value = "transparent")
+guides(fill = "none")
 ```
 
 We can see that the sampling is far from random, with certain locations
@@ -245,14 +340,15 @@ having very large number of records. We can now sample the background,
 using the 'bias' method to represent this heterogeneity in sampling
 effort:
 
-```{r sample_background}
+```{r sample_background,}
 set.seed(1234567)
-lacerta_thin <- sample_background(data = lacerta_thin, raster = lacertidae_background_raster,
-                  n = 3 * nrow(lacerta_thin),
-                  method = "bias",
-                  class_label = "background",
-                  return_pres = TRUE)
-
+lacerta_thin <- sample_background(
+  data = lacerta_thin, raster = lacertidae_background_raster,
+  n = 3 * nrow(lacerta_thin),
+  method = "bias",
+  class_label = "background",
+  return_pres = TRUE
+)
 ```
 
 Let's see our presences and background:
@@ -260,36 +356,18 @@ Let's see our presences and background:
 ```{r plot_sample_pseudoabs, fig.width=6, fig.height=4}
 ggplot() +
   geom_spatraster(data = land_mask, aes(fill = land_mask_1985)) +
-  geom_sf(data = lacerta_thin, aes(col = class)) + scale_fill_gradient(na.value = "transparent")
+  geom_sf(data = lacerta_thin, aes(col = class)) +
+  guides(fill = "none")
 ```
 
-Generally, we can use `pastclim` to check what variables are available
-for the WorldClim dataset:
+We can use `pastclim` to download the WorldClim dataset (we'll use the 10 arc-minute
+resolution) and extract the bioclimatic
+variables that are available (but you do not have to use `pastclim`, you could 
+use any raster dataset you have access to, loading it directly with `terra`).
 
-```{r load_climate, eval=FALSE}
-climate_vars <- get_vars_for_dataset("WorldClim_2.1_10m")
-```
-
-```{r echo=FALSE, results='hide'}
-gdal(warn = 3)
-climate_present <- rast(system.file("extdata/lacerta_climate_present_10m.nc",
-  package = "tidysdm"
-))
-climate_vars <- names(climate_present)
-```
-
-We first download the dataset at the right resolution (here 10
-arc-minutes):
-
-```{r eval=FALSE}
+```{r load_climate, eval=download_data}
 download_dataset("WorldClim_2.1_10m")
-```
-
-And then create a `terra` `SpatRaster` object. The dataset covers the
-period 1970-2000, so `pastclim` dates it as 1985 (the midpoint). We can
-directly crop to the Iberian peninsula:
-
-```{r climate_worldclim, eval=FALSE}
+climate_vars <- get_vars_for_dataset("WorldClim_2.1_10m")
 climate_present <- pastclim::region_slice(
   time_ce = 1985,
   bio_variables = climate_vars,
@@ -298,12 +376,65 @@ climate_present <- pastclim::region_slice(
 )
 ```
 
+```{r echo=FALSE, results='hide', eval=create_sample_data}
+terra::saveRDS(
+  climate_present,
+  "../inst/extdata/lacerta_climate_present_10m.rds"
+)
+```
+
+
+```{r echo=FALSE, results='hide', eval=!download_data}
+climate_present <- terra::readRDS(
+  system.file("extdata/lacerta_climate_present_10m.rds",
+    package = "tidysdm"
+  )
+)
+climate_vars <- names(climate_present)
+```
+
+Note that the dataset covers the
+period 1970-2000, so `pastclim` dates it as 1985 (the midpoint). We have also cropped
+it directly to the Iberian peninsula.
+
+Note that, in this vignette, we focus on continuous variables; most machine learning algorithms
+do not natively cope with multi-level factors, but it is possible to use `recipes::step_dummy()`
+to generate dummy variables from factors. A worked example can be found in the
+[article on additional features of tidymodels with tidysdm](https://evolecolgroup.github.io/tidysdm/articles/a2_tidymodels_additions.html).
+
+And now we project the climate variables in the same way as we did for all previous
+spatial data:
+```{r}
+climate_present <- terra::project(climate_present, y = iberia_proj4)
+```
+
 Next, we extract climate for all presences and background points:
 
 ```{r}
 lacerta_thin <- lacerta_thin %>%
   bind_cols(terra::extract(climate_present, lacerta_thin, ID = FALSE))
 ```
+
+
+```{r echo=FALSE, results='hide', eval=create_sample_data}
+terra::saveRDS(lacerta_thin, "../inst/extdata/lacerta_thin_all_vars.rds")
+```
+
+Before going forward with the analysis, we should make  sure that there
+are no missing values in the climate that we extracted:
+
+```{r}
+summary(lacerta_thin)
+```
+
+We can see that there are no missing values in any of the
+extracted climate variables. If that was not the case, we would have
+to go back to the climate raster and homogenise the NAs
+across layers (i.e. variables). This can be achieved either by 
+setting the same cells to NA in all layers (including the land mask
+that we used to thin the data), or by interpolating the layers with less
+information to fill the gaps (e.g. cloud cover in some remote sensed data).
+interpolate the missing
 
 Based on this paper (<https://doi.org/10.1007/s10531-010-9865-2>), we
 are interested in these variables: "bio06", "bio05", "bio13", "bio14", "bio15".
@@ -324,7 +455,6 @@ Again, we can see that the variables of interest seem good candidates with a cle
 signal. Let us then focus on those variables:
 
 ```{r climate_variables}
-
 suggested_vars <- c("bio06", "bio05", "bio13", "bio14", "bio15")
 ```
 
@@ -334,7 +464,6 @@ among variables with:
 
 ```{r, fig.width=7, fig.height=8}
 pairs(climate_present[[suggested_vars]])
-
 ```
 
 We can see that some variables have rather high correlation (e.g. bio05
@@ -344,7 +473,10 @@ correlation (e.g. 0.7) with:
 ```{r choose_var_cor_keep}
 climate_present <- climate_present[[suggested_vars]]
 
-vars_uncor <- filter_collinear(climate_present, cutoff = 0.7, method = "cor_caret")
+vars_uncor <- filter_collinear(climate_present,
+  cutoff = 0.7,
+  method = "cor_caret"
+)
 vars_uncor
 ```
 
@@ -356,7 +488,7 @@ variables.
 ```{r}
 lacerta_thin <- lacerta_thin %>% select(all_of(c(vars_uncor, "class")))
 climate_present <- climate_present[[vars_uncor]]
-names(climate_present) # added to highlight which variables are retained in the end
+names(climate_present) # variables retained in the end
 ```
 
 # Fit the model by cross-validation
@@ -372,6 +504,10 @@ of `coords`, and thus not used as predictors):
 lacerta_rec <- recipe(lacerta_thin, formula = class ~ .)
 lacerta_rec
 ```
+
+Note that `step_` functions from `recipes` that filter data rows (e.g `step_naomit()`)
+can be problematic (see the relevant section from the man page for [`step_naomit()`](https://recipes.tidymodels.org/reference/step_naomit.html#row-filtering)). We would recommend that you filter your data before setting
+up the recipe, rather than attempting to use steps in the recipe.
 
 In classification models for `tidymodels`, the assumption is that the
 level of interest for the response (in our case, presences) is the
@@ -390,7 +526,10 @@ tutorial](https://workflowsets.tidymodels.org/articles/tuning-and-comparing-mode
 The latter three models have tunable hyperparameters. For the most
 commonly used models, `tidysdm` automatically chooses the most important
 parameters, but it is possible to fully customise model specifications
-(e.g. see the help for `sdm_spec_rf`).
+(e.g. see the help for `sdm_spec_rf`). Note that, if you used GAMs with `sdm_spec_gam()`,
+it is necessary to update the model with `gam_formula()` due to the non-standard
+formula notation of GAMs (see the help
+of `sdm_spec_gam()` for an example of how to do this).
 
 ```{r workflow_set}
 lacerta_models <-
@@ -425,11 +564,14 @@ function `blockcv2rsample`.
 
 ```{r training_cv, fig.width=6, fig.height=4}
 library(tidysdm)
-set.seed(100)
-#lacerta_cv <- spatial_block_cv(lacerta_thin, v = 5)
-
-lacerta_cv <- spatial_block_cv(data = lacerta_thin, v = 3, n = 5)
+set.seed(105)
+lacerta_cv <- spatial_block_cv(lacerta_thin, v = 5)
 autoplot(lacerta_cv)
+```
+
+We can check that the splits are reasonably balanced with:
+```{r check_balance}
+check_splits_balance(lacerta_cv, class)
 ```
 
 We can now use the block CV folds to tune and assess the models (to keep
@@ -455,8 +597,8 @@ autoplot(lacerta_models)
 ```
 
 Now let's create an ensemble, selecting the best set of parameters for
-each model (this is really only relevant for the random forest, as there
-were not hype-parameters to tune for the *glm* and *gam*). We will use
+each model (this is really only relevant for the ML algorithms, as there
+were not hype-parameters to tune for the *glm*). We will use
 the Boyce continuous index as our metric to choose the best random
 forest and boosted tree. When adding members to an ensemble, they are
 automatically fitted to the full training dataset, and so ready to make
@@ -466,7 +608,10 @@ predictions.
 lacerta_ensemble <- simple_ensemble() %>%
   add_member(lacerta_models, metric = "boyce_cont")
 lacerta_ensemble
+```
 
+```{r echo=FALSE, results='hide', eval=create_sample_data}
+usethis::use_data(lacerta_ensemble, overwrite = TRUE)
 ```
 
 And visualise it
@@ -496,15 +641,15 @@ ggplot() +
 ```
 
 We can subset the ensemble to only use the best models, based on the
-Boyce continuous index, by setting a minimum threshold of 0.7 for that
-metric. We will also take the median of the available model predictions
+Boyce continuous index, by setting a minimum threshold of 0.5 for that
+metric (this is somewhat low, for a real analysis we would recommend a higher value
+of 0.7 or higher). We will also take the median of the available model predictions
 (instead of the mean, which is the default). The plot does not change
 much (the models are quite consistent).
 
 ```{r plot_present_best, fig.width=6, fig.height=4}
-
 prediction_present_boyce <- predict_raster(lacerta_ensemble, climate_present,
-  metric_thresh = c("boyce_cont", 0.7),
+  metric_thresh = c("boyce_cont", 0.5),
   fun = "median"
 )
 ggplot() +
@@ -521,8 +666,8 @@ classes (in this case, we optimise the TSS):
 
 ```{r}
 lacerta_ensemble <- calib_class_thresh(lacerta_ensemble,
-  class_thresh = "tss_max", 
-  metric_thresh = c("boyce_cont", 0.7)
+  class_thresh = "tss_max",
+  metric_thresh = c("boyce_cont", 0.5)
 )
 ```
 
@@ -532,12 +677,13 @@ And now we can predict for the whole continent:
 prediction_present_binary <- predict_raster(lacerta_ensemble,
   climate_present,
   type = "class",
-  class_thresh = c("tss_max"), 
-  metric_thresh = c("boyce_cont", 0.7)
+  class_thresh = c("tss_max"),
+  metric_thresh = c("boyce_cont", 0.5)
 )
 ggplot() +
   geom_spatraster(data = prediction_present_binary, aes(fill = binary_mean)) +
-  geom_sf(data = lacerta_thin %>% filter(class == "presence"))
+  geom_sf(data = lacerta_thin %>% filter(class == "presence")) +
+  scale_fill_discrete(na.value = "transparent")
 ```
 
 # Projecting to the future
@@ -549,7 +695,7 @@ on "HadGEM3-GC31-LL" model for SSP 245 (intermediate green house gas
 emissions) at the same resolution as the present day data (10
 arc-minutes). We first download the data:
 
-```{r eval=FALSE}
+```{r eval=download_data}
 download_dataset("WorldClim_2.1_HadGEM3-GC31-LL_ssp245_10m")
 ```
 
@@ -581,7 +727,7 @@ change with time), so if we needed it, we would have to copy it over
 from the present. However, it is not in our set of uncorrelated
 variables that we used earlier, so we don't need to worry about it.
 
-```{r eval=FALSE}
+```{r eval=download_data}
 climate_future <- pastclim::region_slice(
   time_ce = 2090,
   bio_variables = vars_uncor,
@@ -590,11 +736,25 @@ climate_future <- pastclim::region_slice(
 )
 ```
 
-```{r echo=FALSE, results='asis'}
-gdal(warn = 3)
-climate_future <- rast(system.file("extdata/lacerta_climate_future_10m.nc",
-  package = "tidysdm"
-))
+```{r echo=FALSE, results='hide', eval=create_sample_data}
+terra::saveRDS(
+  climate_future,
+  "../inst/extdata/lacerta_climate_future_10m.rds"
+)
+```
+
+```{r echo=FALSE, results='asis', eval=!download_data}
+climate_future <- terra::readRDS(
+  system.file("extdata/lacerta_climate_future_10m.rds",
+    package = "tidysdm"
+  )
+)
+```
+
+Project the climatic raster with the same projection that we have been using for the
+analysis:
+```{r}
+climate_future <- terra::project(climate_future, y = iberia_proj4)
 ```
 
 And predict using the ensemble:
@@ -618,12 +778,14 @@ spatial extrapolation.
 `tidysdm` offers a couple of approaches to deal with this problem. The simplest one is that we can clamp the environmental variables to stay within the limits observed
 in the calibration set:
 
-```{r}
-climate_future_clamped <- clamp_predictors(climate_future, 
-                                           training = lacerta_thin,
-                                           .col= class)
-prediction_future_clamped <- predict_raster(lacerta_ensemble, 
-                                            raster = climate_future_clamped)
+```{r, fig.width=6, fig.height=4}
+climate_future_clamped <- clamp_predictors(climate_future,
+  training = lacerta_thin,
+  .col = class
+)
+prediction_future_clamped <- predict_raster(lacerta_ensemble,
+  raster = climate_future_clamped
+)
 
 ggplot() +
   geom_spatraster(data = prediction_future_clamped, aes(fill = mean)) +
@@ -637,12 +799,15 @@ but compute the Multivariate environmental similarity surfaces (MESS) (Elith et 
 
 We estimate the MESS for the same future time slice used above:
 
-```{r}
-lacerta_mess_future <- extrapol_mess(x = climate_future, 
-                                      training = lacerta_thin, 
-                                      .col = "class")
+```{r, fig.width=6, fig.height=4}
+lacerta_mess_future <- extrapol_mess(
+  x = climate_future,
+  training = lacerta_thin,
+  .col = "class"
+)
 
-ggplot() + geom_spatraster(data = lacerta_mess_future) + 
+ggplot() +
+  geom_spatraster(data = lacerta_mess_future) +
   scale_fill_viridis_b(na.value = "transparent")
 ```
 
@@ -654,8 +819,8 @@ predictions.
 
 We can now overlay MESS values with current prediction to visualize areas characterized by spatial extrapolation. 
 
-```{r}
-# subset mess 
+```{r, fig.width=6, fig.height=4}
+# subset mess
 lacerta_mess_future_subset <- lacerta_mess_future
 lacerta_mess_future_subset[lacerta_mess_future_subset >= 0] <- NA
 lacerta_mess_future_subset[lacerta_mess_future_subset < 0] <- 1
@@ -663,10 +828,23 @@ lacerta_mess_future_subset[lacerta_mess_future_subset < 0] <- 1
 # convert into polygon
 lacerta_mess_future_subset <- as.polygons(lacerta_mess_future_subset)
 
-# plot as a mask 
-ggplot() + geom_spatraster(data = prediction_future) + 
-  scale_fill_viridis_b(na.value = "transparent") + geom_sf(data = lacerta_mess_future_subset, fill= "lightgray", alpha = 0.5, linewidth = 0.5)
+library(ggpattern)
 
+# plot as a mask
+ggplot() +
+  geom_spatraster(data = prediction_future) +
+  scale_fill_terrain_c() +
+  geom_sf_pattern(
+    data = lacerta_mess_future_subset,
+    pattern = "stripe",
+    fill = "transparent",
+    pattern_fill = "black",
+    pattern_density = 0.02,
+    pattern_spacing = 0.05,
+    pattern_angle = 45,
+    alpha = 0.1,
+    linewidth = 0.5
+  )
 ```
 
 Note that clamping and MESS are not only useful when making predictions into the future, but also into the past and present (in the latter case, it allows us to make
@@ -690,7 +868,7 @@ then plot the predictions against the values of the variable of
 interest. For example, to investigate the contribution of `bio05`, we
 would:
 
-```{r}
+```{r, fig.width=6, fig.height=4}
 bio05_prof <- lacerta_rec %>%
   step_profile(-bio05, profile = vars(bio05)) %>%
   prep(training = lacerta_thin)
@@ -720,12 +898,13 @@ practice to explore their effect by repeating them, and then creating
 ensembles of models over these repeats. In `tidysdm`, it is possible to
 create `repeat_ensembles`. We start by creating a list of
 `simple_ensembles`, by looping through the SDM pipeline. We will just
-use two fast models to speed up the process.
+use two fast models to speed up the process,
+and use pseudo-absences instead of background.
 
 ```{r}
 # empty object to store the simple ensembles that we will create
 ensemble_list <- list()
-set.seed(123) # make sure you set the seed OUTSIDE the loop
+set.seed(1234) # make sure you set the seed OUTSIDE the loop
 for (i_repeat in 1:3) {
   # thin the data
   lacerta_thin_rep <- thin_by_cell(lacerta, raster = climate_present)
@@ -764,7 +943,7 @@ for (i_repeat in 1:3) {
   lacerta_thin_rep_models <-
     lacerta_thin_rep_models %>%
     workflow_map("tune_grid",
-      resamples = lacerta_thin_rep_cv, grid = 10,
+      resamples = lacerta_thin_rep_cv, grid = 3,
       metrics = sdm_metric_set(), verbose = TRUE
     )
   # make an simple ensemble and add it to the list
@@ -780,12 +959,17 @@ lacerta_rep_ens <- repeat_ensemble() %>% add_repeat(ensemble_list)
 lacerta_rep_ens
 ```
 
+```{r echo=FALSE, results='hide', eval=create_sample_data}
+usethis::use_data(lacerta_rep_ens, overwrite = TRUE)
+```
+
+
 We can summarise the goodness of fit of models for each repeat with
 `collect_metrics()`, but there is no `autoplot()` function for
 `repeated_ensemble` objects.
 
-We can then predict in the usual way (we will take the mean and median
-of all models):
+We can then predict in the usual way. We will take the mean and median
+of all models, without filtering by performance, and plot the results:
 
 ```{r, fig.width=6, fig.height=4}
 lacerta_rep_ens <- predict_raster(lacerta_rep_ens, climate_present,
@@ -795,3 +979,7 @@ ggplot() +
   geom_spatraster(data = lacerta_rep_ens, aes(fill = median)) +
   scale_fill_terrain_c()
 ```
+
+Note that the predictions are quite similar to the ones we obtained
+before, but the predicted suitable range is somewhat larger, probably because we
+included models that are not very good (as we did not filter by performance) in the ensemble.
