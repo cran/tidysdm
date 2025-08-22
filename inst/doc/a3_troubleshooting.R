@@ -13,6 +13,7 @@ library(tidysdm)
 lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
   package = "tidysdm"
 ))
+
 lacerta_thin$bio05[37] <- NA
 
 ## -----------------------------------------------------------------------------
@@ -30,8 +31,8 @@ lacerta_models <-
     models = list(
       # the standard glm specs
       glm = sdm_spec_glm(),
-      # rf specs with tuning
-      rf = sdm_spec_rf()
+      # maxent specs with tuning
+      maxent = sdm_spec_maxent()
     ),
     # make all combinations of preproc and models,
     cross = TRUE
@@ -145,7 +146,7 @@ lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
 set.seed(123)
 lacerta_thin <- lacerta_thin[sample(
   seq_len(nrow(lacerta_thin)),
-  nrow(lacerta_thin) / 5
+  nrow(lacerta_thin) / 7
 ), ]
 
 lacerta_rec <- recipe(lacerta_thin, formula = class ~ .) %>%
@@ -193,10 +194,10 @@ gam_results <- extract_workflow_set_result(lacerta_models, id = "default_gam")
 gam_results
 
 ## -----------------------------------------------------------------------------
-gam_results$.notes[2]
+gam_results$.notes
 
 ## -----------------------------------------------------------------------------
-problem_split <- gam_results$splits[2][[1]]
+problem_split <- gam_results$splits[3][[1]]
 summary(training(problem_split))
 
 ## -----------------------------------------------------------------------------

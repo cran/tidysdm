@@ -345,14 +345,15 @@ This is not a comprehensive list (yet), but rather an attempt to
 illustrate how an error can be approached.</p>
 <div id="nas-in-the-data" class="section level1">
 <h1>NAs in the data</h1>
-<p>Most algorithms do not allow NAs. We can generate a problematic
+<p>Several algorithms do not allow NAs. We can generate a problematic
 dataset by loading the <em>Lacerta</em> dataset, and manually add an
 NA:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(tidysdm)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>lacerta_thin <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">system.file</span>(<span class="st">&quot;extdata/lacerta_thin_all_vars.rds&quot;</span>,</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="at">package =</span> <span class="st">&quot;tidysdm&quot;</span></span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>))</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>lacerta_thin<span class="sc">$</span>bio05[<span class="dv">37</span>] <span class="ot">&lt;-</span> <span class="cn">NA</span></span></code></pre></div>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>lacerta_thin<span class="sc">$</span>bio05[<span class="dv">37</span>] <span class="ot">&lt;-</span> <span class="cn">NA</span></span></code></pre></div>
 <p>Let us set up a recipe and fit workflow_set</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>lacerta_rec <span class="ot">&lt;-</span> <span class="fu">recipe</span>(lacerta_thin, <span class="at">formula =</span> class <span class="sc">~</span> .) <span class="sc">%&gt;%</span></span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="fu">step_rm</span>(<span class="fu">all_of</span>(<span class="fu">c</span>(</span>
@@ -368,8 +369,8 @@ NA:</p>
 <span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>    <span class="at">models =</span> <span class="fu">list</span>(</span>
 <span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>      <span class="co"># the standard glm specs</span></span>
 <span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>      <span class="at">glm =</span> <span class="fu">sdm_spec_glm</span>(),</span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>      <span class="co"># rf specs with tuning</span></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>      <span class="at">rf =</span> <span class="fu">sdm_spec_rf</span>()</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>      <span class="co"># maxent specs with tuning</span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>      <span class="at">maxent =</span> <span class="fu">sdm_spec_maxent</span>()</span>
 <span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>    ),</span>
 <span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>    <span class="co"># make all combinations of preproc and models,</span></span>
 <span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>    <span class="at">cross =</span> <span class="cn">TRUE</span></span>
@@ -386,13 +387,26 @@ NA:</p>
 <span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  )</span>
 <span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; i    No tuning parameters. `fit_resamples()` will be attempted</span></span>
 <span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; i 1 of 2 resampling: default_glm</span></span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; ✔ 1 of 2 resampling: default_glm (136ms)</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; i 2 of 2 tuning:     default_rf</span></span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; i Creating pre-processing data to finalize unknown parameter: mtry</span></span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; ✔ 2 of 2 tuning:     default_rf (1s)</span></span></code></pre></div>
-<p>We can see that the error is self-explanatory. Also, note that the
-error impacts all data splits (technically, <code>rset</code> objects):
-error A is repeated 15 times (5 splits for 3 hyperparameter values).</p>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; ✔ 1 of 2 resampling: default_glm (396ms)</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; i 2 of 2 tuning:     default_maxent</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; → A | error:   NA values in data table. Please remove them and rerun.</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; There were issues with some computations   A: x1</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; → B | error:   Assigned data `orig_rows` must be compatible with existing data.</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt;                ✖ Existing data has 87 rows.</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt;                ✖ Assigned data has 88 rows.</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt;                ℹ Only vectors of size 1 are recycled.</span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt;                Caused by error in `vectbl_recycle_rhs_rows()`:</span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt;                ! Can&#39;t recycle input of size 88 to size 87.</span></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; There were issues with some computations   A: x1There were issues with some computations   A: x12   B: x3</span></span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt; Warning: All models failed. Run `show_notes(.Last.tune.result)` for more</span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt; information.</span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; Warning: Unknown or uninitialised column: `.notes`.</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; ✖ 2 of 2 tuning:     default_maxent failed with</span></span></code></pre></div>
+<p>We can see that the error for maxent is self-explanatory. Also, note
+that the error impacts all data splits (technically, <code>rset</code>
+objects): error A is repeated 12 times (4 splits for 3 hyperparameter
+values; one split would have the NA in the testing set, which does not
+cause an error in this case).</p>
 <p>Prepping the recipe (which trains it on the dataset) can help
 diagnosing problems:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>lacerta_prep <span class="ot">&lt;-</span> lacerta_rec <span class="sc">%&gt;%</span> <span class="fu">prep</span>(lacerta_thin)</span>
@@ -429,8 +443,10 @@ model will fit, but then it will fail when we start making
 predictions.</p>
 <p>Another potential mistake is to remove the response variable when
 selecting variables of interest. This can happen if we use
-<code>step_select</code> to choose variables of interest, and the error
-is less than clear:</p>
+<code>step_select</code> to choose variables of interest
+(<strong>Note</strong> that <code>step_select()</code> is now deprecated
+in <code>recipes</code>; so it is best avoided), and the error is less
+than clear:</p>
 <p>Let’s load the data and create a recipe with
 <code>step_select</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>lacerta_thin <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">system.file</span>(<span class="st">&quot;extdata/lacerta_thin_all_vars.rds&quot;</span>,</span>
@@ -438,7 +454,12 @@ is less than clear:</p>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>))</span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>suggested_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;bio05&quot;</span>, <span class="st">&quot;bio06&quot;</span>, <span class="st">&quot;bio13&quot;</span>, <span class="st">&quot;bio14&quot;</span>, <span class="st">&quot;bio15&quot;</span>)</span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>lacerta_rec_sel <span class="ot">&lt;-</span> <span class="fu">recipe</span>(lacerta_thin, <span class="at">formula =</span> class <span class="sc">~</span> .) <span class="sc">%&gt;%</span></span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  <span class="fu">step_select</span>(<span class="fu">all_of</span>(suggested_vars))</span></code></pre></div>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  <span class="fu">step_select</span>(<span class="fu">all_of</span>(suggested_vars))</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; Warning: `step_select()` was deprecated in recipes 1.3.0.</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; ℹ See `?select_select()` for recommended alternatives.</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt; This warning is displayed once every 8 hours.</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt; Call `lifecycle::last_lifecycle_warnings()` to see where this warning was</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; generated.</span></span></code></pre></div>
 <p>Now we create the workflow set and fit it:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>lacerta_models <span class="ot">&lt;-</span></span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="co"># create the workflow_set</span></span>
@@ -513,8 +534,8 @@ not show anything obvious:</p>
 <p>In this case, it is a process of exclusion. Everything seems fine,
 but the models don’t work. Then ask yourself if the outcome variable
 might be problematic. As a general rule, we have found it easier to rely
-on <code>step_rm</code> to remove variables (e.g. correlated
-variables).</p>
+on <code>step_rm</code> to remove variables (e.g. correlated variables
+highlighted by <code>tidysdm::filter_collinear()</code>).</p>
 </div>
 <div id="using-the-desired-formula-with-gam" class="section level1">
 <h1>Using the desired formula with GAM</h1>
@@ -563,10 +584,10 @@ wants to fit a standard smooth to every continuous predictor.</p>
 <span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>  )</span>
 <span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt; i    No tuning parameters. `fit_resamples()` will be attempted</span></span>
 <span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt; i 1 of 2 resampling: default_glm</span></span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt; ✔ 1 of 2 resampling: default_glm (132ms)</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt; ✔ 1 of 2 resampling: default_glm (410ms)</span></span>
 <span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt; i    No tuning parameters. `fit_resamples()` will be attempted</span></span>
 <span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt; i 2 of 2 resampling: default_gam</span></span>
-<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt; ✔ 2 of 2 resampling: default_gam (349ms)</span></span></code></pre></div>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt; ✔ 2 of 2 resampling: default_gam (871ms)</span></span></code></pre></div>
 <p>Note that the step of defining a formula is incompatible with using
 <code>step_cor</code> in a recipe. <code>step_cor</code> removes
 correlated variables in recipes, using a similar algorithm to
@@ -595,7 +616,7 @@ dataset:</p>
 <span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
 <span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>lacerta_thin <span class="ot">&lt;-</span> lacerta_thin[<span class="fu">sample</span>(</span>
 <span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="fu">seq_len</span>(<span class="fu">nrow</span>(lacerta_thin)),</span>
-<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="fu">nrow</span>(lacerta_thin) <span class="sc">/</span> <span class="dv">5</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="fu">nrow</span>(lacerta_thin) <span class="sc">/</span> <span class="dv">7</span></span>
 <span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>), ]</span>
 <span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a></span>
 <span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>lacerta_rec <span class="ot">&lt;-</span> <span class="fu">recipe</span>(lacerta_thin, <span class="at">formula =</span> class <span class="sc">~</span> .) <span class="sc">%&gt;%</span></span>
@@ -638,13 +659,17 @@ dataset:</p>
 <span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>  )</span>
 <span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt; i    No tuning parameters. `fit_resamples()` will be attempted</span></span>
 <span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt; i 1 of 3 resampling: default_glm</span></span>
-<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt; ✔ 1 of 3 resampling: default_glm (90ms)</span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt; ✔ 1 of 3 resampling: default_glm (252ms)</span></span>
 <span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="co">#&gt; i    No tuning parameters. `fit_resamples()` will be attempted</span></span>
 <span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co">#&gt; i 2 of 3 resampling: default_gam</span></span>
-<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a><span class="co">#&gt; ✔ 2 of 3 resampling: default_gam (323ms)</span></span>
-<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="co">#&gt; i 3 of 3 tuning:     default_rf</span></span>
-<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a><span class="co">#&gt; i Creating pre-processing data to finalize unknown parameter: mtry</span></span>
-<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a><span class="co">#&gt; ✔ 3 of 3 tuning:     default_rf (272ms)</span></span></code></pre></div>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a><span class="co">#&gt; → A | warning: Fitting terminated with step failure - check results carefully</span></span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="co">#&gt; There were issues with some computations   A: x1</span></span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a><span class="co">#&gt; There were issues with some computations   A: x1</span></span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a><span class="co">#&gt; ✔ 2 of 3 resampling: default_gam (1.3s)</span></span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a><span class="co">#&gt; i 3 of 3 tuning:     default_rf</span></span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a><span class="co">#&gt; i Creating pre-processing data to finalize unknown parameter: mtry</span></span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a><span class="co">#&gt; ✔ 3 of 3 tuning:     default_rf (878ms)</span></span></code></pre></div>
 <p>We see that one of the folds gives us an error when using GAMs. The
 error (“Fitting terminated with step failure - check results carefully”)
 comes from the gam function in the package <code>mgcv</code>. A quick
@@ -658,72 +683,95 @@ gives us an idea of where this error comes from.</p>
 <span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 5</span></span>
 <span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co">#&gt;   splits          id    .metrics         .notes           .predictions     </span></span>
 <span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="co">#&gt;   &lt;list&gt;          &lt;chr&gt; &lt;list&gt;           &lt;list&gt;           &lt;list&gt;           </span></span>
-<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; 1 &lt;split [57/32]&gt; Fold1 &lt;tibble [3 × 4]&gt; &lt;tibble [0 × 3]&gt; &lt;tibble [32 × 5]&gt;</span></span>
-<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="co">#&gt; 2 &lt;split [53/36]&gt; Fold2 &lt;tibble [3 × 4]&gt; &lt;tibble [0 × 3]&gt; &lt;tibble [36 × 5]&gt;</span></span>
-<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co">#&gt; 3 &lt;split [68/21]&gt; Fold3 &lt;tibble [3 × 4]&gt; &lt;tibble [0 × 3]&gt; &lt;tibble [21 × 5]&gt;</span></span></code></pre></div>
-<p>We see that, in the <code>.notes</code> column, the second item is
-not empty (it does not have zero rows). We can check that it indeed
-contains the error that we wanted:</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>gam_results<span class="sc">$</span>.notes[<span class="dv">2</span>]</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; 1 &lt;split [46/18]&gt; Fold1 &lt;tibble [3 × 4]&gt; &lt;tibble [0 × 3]&gt; &lt;tibble [18 × 5]&gt;</span></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="co">#&gt; 2 &lt;split [41/23]&gt; Fold2 &lt;tibble [3 × 4]&gt; &lt;tibble [0 × 3]&gt; &lt;tibble [23 × 5]&gt;</span></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co">#&gt; 3 &lt;split [41/23]&gt; Fold3 &lt;tibble [3 × 4]&gt; &lt;tibble [1 × 3]&gt; &lt;tibble [23 × 5]&gt;</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a><span class="co">#&gt; There were issues with some computations:</span></span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a><span class="co">#&gt;   - Warning(s) x1: Fitting terminated with step failure - check results carefully</span></span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a><span class="co">#&gt; Run `show_notes(.Last.tune.result)` for more information.</span></span></code></pre></div>
+<p>We can</p>
+<p>We see that, in the <code>.notes</code> column, the third item is not
+empty (it does not have zero rows). We can check that it indeed contains
+the error that we wanted:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>gam_results<span class="sc">$</span>.notes</span>
 <span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="co">#&gt; [[1]]</span></span>
 <span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">#&gt; # A tibble: 0 × 3</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 variables: location &lt;chr&gt;, type &lt;chr&gt;, note &lt;chr&gt;</span></span></code></pre></div>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 variables: location &lt;chr&gt;, type &lt;chr&gt;, note &lt;chr&gt;</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co">#&gt; [[2]]</span></span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">#&gt; # A tibble: 0 × 3</span></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 variables: location &lt;chr&gt;, type &lt;chr&gt;, note &lt;chr&gt;</span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co">#&gt; [[3]]</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a><span class="co">#&gt; # A tibble: 1 × 3</span></span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a><span class="co">#&gt;   location                    type    note                                      </span></span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                       &lt;chr&gt;   &lt;chr&gt;                                     </span></span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a><span class="co">#&gt; 1 preprocessor 1/1, model 1/1 warning Fitting terminated with step failure - ch…</span></span></code></pre></div>
 <p>We can now get the problematic data split, and extract the training
 data:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>problem_split <span class="ot">&lt;-</span> gam_results<span class="sc">$</span>splits[<span class="dv">2</span>][[<span class="dv">1</span>]]</span>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>problem_split <span class="ot">&lt;-</span> gam_results<span class="sc">$</span>splits[<span class="dv">3</span>][[<span class="dv">1</span>]]</span>
 <span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">training</span>(problem_split))</span>
 <span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="co">#&gt;         class             geometry      bio01            bio02       </span></span>
-<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="co">#&gt;  presence  :15   POINT        :53   Min.   : 3.852   Min.   : 7.111  </span></span>
-<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="co">#&gt;  background:38   epsg:NA      : 0   1st Qu.:12.058   1st Qu.: 8.990  </span></span>
-<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a><span class="co">#&gt;                  +proj=aea ...: 0   Median :13.846   Median :10.037  </span></span>
-<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="co">#&gt;                                     Mean   :13.340   Mean   :10.027  </span></span>
-<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a><span class="co">#&gt;                                     3rd Qu.:15.911   3rd Qu.:10.693  </span></span>
-<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a><span class="co">#&gt;                                     Max.   :18.194   Max.   :13.309  </span></span>
-<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="co">#&gt;      bio03           bio04           bio05           bio06         </span></span>
-<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a><span class="co">#&gt;  Min.   :32.96   Min.   :328.5   Min.   :20.40   Min.   :-7.35194  </span></span>
-<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a><span class="co">#&gt;  1st Qu.:37.73   1st Qu.:463.6   1st Qu.:24.17   1st Qu.: 0.02899  </span></span>
-<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a><span class="co">#&gt;  Median :39.73   Median :565.6   Median :27.24   Median : 3.24637  </span></span>
-<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a><span class="co">#&gt;  Mean   :40.31   Mean   :541.0   Mean   :27.58   Mean   : 2.53016  </span></span>
-<span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.:43.04   3rd Qu.:621.7   3rd Qu.:30.74   3rd Qu.: 5.02963  </span></span>
-<span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a><span class="co">#&gt;  Max.   :46.16   Max.   :721.1   Max.   :34.80   Max.   : 7.35438  </span></span>
-<span id="cb14-17"><a href="#cb14-17" tabindex="-1"></a><span class="co">#&gt;      bio07           bio08            bio09            bio10      </span></span>
-<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a><span class="co">#&gt;  Min.   :16.33   Min.   :-2.000   Min.   : 5.432   Min.   :12.29  </span></span>
-<span id="cb14-19"><a href="#cb14-19" tabindex="-1"></a><span class="co">#&gt;  1st Qu.:21.80   1st Qu.: 8.173   1st Qu.:17.646   1st Qu.:18.35  </span></span>
-<span id="cb14-20"><a href="#cb14-20" tabindex="-1"></a><span class="co">#&gt;  Median :25.99   Median :10.099   Median :19.799   Median :20.57  </span></span>
-<span id="cb14-21"><a href="#cb14-21" tabindex="-1"></a><span class="co">#&gt;  Mean   :25.05   Mean   :10.232   Mean   :19.396   Mean   :20.38  </span></span>
-<span id="cb14-22"><a href="#cb14-22" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.:27.75   3rd Qu.:12.354   3rd Qu.:22.679   3rd Qu.:22.89  </span></span>
-<span id="cb14-23"><a href="#cb14-23" tabindex="-1"></a><span class="co">#&gt;  Max.   :32.79   Max.   :17.571   Max.   :25.189   Max.   :25.44  </span></span>
-<span id="cb14-24"><a href="#cb14-24" tabindex="-1"></a><span class="co">#&gt;      bio11            bio12            bio13            bio14      </span></span>
-<span id="cb14-25"><a href="#cb14-25" tabindex="-1"></a><span class="co">#&gt;  Min.   :-3.213   Min.   : 284.9   Min.   : 43.00   Min.   : 1.00  </span></span>
-<span id="cb14-26"><a href="#cb14-26" tabindex="-1"></a><span class="co">#&gt;  1st Qu.: 5.283   1st Qu.: 563.6   1st Qu.: 76.04   1st Qu.: 5.90  </span></span>
-<span id="cb14-27"><a href="#cb14-27" tabindex="-1"></a><span class="co">#&gt;  Median : 8.226   Median : 711.5   Median :101.60   Median :20.31  </span></span>
-<span id="cb14-28"><a href="#cb14-28" tabindex="-1"></a><span class="co">#&gt;  Mean   : 7.223   Mean   : 816.5   Mean   :109.89   Mean   :22.86  </span></span>
-<span id="cb14-29"><a href="#cb14-29" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.: 9.734   3rd Qu.:1060.2   3rd Qu.:137.29   3rd Qu.:36.00  </span></span>
-<span id="cb14-30"><a href="#cb14-30" tabindex="-1"></a><span class="co">#&gt;  Max.   :11.853   Max.   :1635.6   Max.   :227.81   Max.   :66.92  </span></span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="co">#&gt;  presence  :12   POINT        :41   Min.   : 7.757   Min.   : 6.786  </span></span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="co">#&gt;  background:29   epsg:NA      : 0   1st Qu.:13.055   1st Qu.: 8.901  </span></span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a><span class="co">#&gt;                  +proj=aea ...: 0   Median :14.198   Median : 9.506  </span></span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="co">#&gt;                                     Mean   :13.902   Mean   : 9.785  </span></span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a><span class="co">#&gt;                                     3rd Qu.:15.580   3rd Qu.:10.861  </span></span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a><span class="co">#&gt;                                     Max.   :18.111   Max.   :13.009  </span></span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="co">#&gt;      bio03           bio04           bio05           bio06       </span></span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a><span class="co">#&gt;  Min.   :36.53   Min.   :328.5   Min.   :21.65   Min.   :-3.143  </span></span>
+<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a><span class="co">#&gt;  1st Qu.:38.00   1st Qu.:446.1   1st Qu.:24.57   1st Qu.: 2.724  </span></span>
+<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a><span class="co">#&gt;  Median :39.85   Median :546.6   Median :27.66   Median : 3.597  </span></span>
+<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a><span class="co">#&gt;  Mean   :40.57   Mean   :522.7   Mean   :27.78   Mean   : 3.488  </span></span>
+<span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.:42.93   3rd Qu.:579.3   3rd Qu.:30.74   3rd Qu.: 5.085  </span></span>
+<span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a><span class="co">#&gt;  Max.   :46.16   Max.   :721.1   Max.   :34.39   Max.   : 8.134  </span></span>
+<span id="cb14-17"><a href="#cb14-17" tabindex="-1"></a><span class="co">#&gt;      bio07           bio08            bio09           bio10      </span></span>
+<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a><span class="co">#&gt;  Min.   :16.33   Min.   : 2.534   Min.   :14.81   Min.   :14.95  </span></span>
+<span id="cb14-19"><a href="#cb14-19" tabindex="-1"></a><span class="co">#&gt;  1st Qu.:21.45   1st Qu.: 8.148   1st Qu.:18.43   1st Qu.:19.03  </span></span>
+<span id="cb14-20"><a href="#cb14-20" tabindex="-1"></a><span class="co">#&gt;  Median :24.27   Median : 9.423   Median :19.82   Median :20.94  </span></span>
+<span id="cb14-21"><a href="#cb14-21" tabindex="-1"></a><span class="co">#&gt;  Mean   :24.29   Mean   : 9.631   Mean   :20.38   Mean   :20.70  </span></span>
+<span id="cb14-22"><a href="#cb14-22" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.:27.49   3rd Qu.:11.306   3rd Qu.:22.68   3rd Qu.:22.75  </span></span>
+<span id="cb14-23"><a href="#cb14-23" tabindex="-1"></a><span class="co">#&gt;  Max.   :32.79   Max.   :15.847   Max.   :25.23   Max.   :25.42  </span></span>
+<span id="cb14-24"><a href="#cb14-24" tabindex="-1"></a><span class="co">#&gt;      bio11            bio12            bio13            bio14       </span></span>
+<span id="cb14-25"><a href="#cb14-25" tabindex="-1"></a><span class="co">#&gt;  Min.   : 1.604   Min.   : 450.6   Min.   : 59.80   Min.   : 1.000  </span></span>
+<span id="cb14-26"><a href="#cb14-26" tabindex="-1"></a><span class="co">#&gt;  1st Qu.: 7.109   1st Qu.: 615.5   1st Qu.: 88.01   1st Qu.: 6.005  </span></span>
+<span id="cb14-27"><a href="#cb14-27" tabindex="-1"></a><span class="co">#&gt;  Median : 8.273   Median : 750.2   Median :109.13   Median :14.008  </span></span>
+<span id="cb14-28"><a href="#cb14-28" tabindex="-1"></a><span class="co">#&gt;  Mean   : 7.985   Mean   : 895.4   Mean   :126.04   Mean   :18.392  </span></span>
+<span id="cb14-29"><a href="#cb14-29" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.: 9.433   3rd Qu.:1191.8   3rd Qu.:148.15   3rd Qu.:26.601  </span></span>
+<span id="cb14-30"><a href="#cb14-30" tabindex="-1"></a><span class="co">#&gt;  Max.   :11.852   Max.   :1635.6   Max.   :227.81   Max.   :51.974  </span></span>
 <span id="cb14-31"><a href="#cb14-31" tabindex="-1"></a><span class="co">#&gt;      bio15           bio16           bio17            bio18       </span></span>
-<span id="cb14-32"><a href="#cb14-32" tabindex="-1"></a><span class="co">#&gt;  Min.   :16.81   Min.   :106.0   Min.   : 15.77   Min.   : 22.52  </span></span>
-<span id="cb14-33"><a href="#cb14-33" tabindex="-1"></a><span class="co">#&gt;  1st Qu.:30.08   1st Qu.:203.6   1st Qu.: 38.17   1st Qu.: 42.01  </span></span>
-<span id="cb14-34"><a href="#cb14-34" tabindex="-1"></a><span class="co">#&gt;  Median :42.82   Median :278.6   Median : 84.75   Median : 90.28  </span></span>
-<span id="cb14-35"><a href="#cb14-35" tabindex="-1"></a><span class="co">#&gt;  Mean   :42.93   Mean   :302.4   Mean   : 94.49   Mean   :104.30  </span></span>
-<span id="cb14-36"><a href="#cb14-36" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.:54.96   3rd Qu.:388.6   3rd Qu.:144.16   3rd Qu.:156.29  </span></span>
-<span id="cb14-37"><a href="#cb14-37" tabindex="-1"></a><span class="co">#&gt;  Max.   :76.74   Max.   :635.7   Max.   :231.83   Max.   :231.83  </span></span>
+<span id="cb14-32"><a href="#cb14-32" tabindex="-1"></a><span class="co">#&gt;  Min.   :21.49   Min.   :145.1   Min.   : 15.77   Min.   : 22.52  </span></span>
+<span id="cb14-33"><a href="#cb14-33" tabindex="-1"></a><span class="co">#&gt;  1st Qu.:40.18   1st Qu.:254.0   1st Qu.: 38.17   1st Qu.: 42.01  </span></span>
+<span id="cb14-34"><a href="#cb14-34" tabindex="-1"></a><span class="co">#&gt;  Median :52.94   Median :313.2   Median : 75.24   Median : 78.96  </span></span>
+<span id="cb14-35"><a href="#cb14-35" tabindex="-1"></a><span class="co">#&gt;  Mean   :49.48   Mean   :352.9   Mean   : 81.17   Mean   : 90.91  </span></span>
+<span id="cb14-36"><a href="#cb14-36" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.:57.78   3rd Qu.:417.8   3rd Qu.:121.37   3rd Qu.:146.25  </span></span>
+<span id="cb14-37"><a href="#cb14-37" tabindex="-1"></a><span class="co">#&gt;  Max.   :76.74   Max.   :635.7   Max.   :178.73   Max.   :189.18  </span></span>
 <span id="cb14-38"><a href="#cb14-38" tabindex="-1"></a><span class="co">#&gt;      bio19           altitude      </span></span>
-<span id="cb14-39"><a href="#cb14-39" tabindex="-1"></a><span class="co">#&gt;  Min.   : 77.48   Min.   :  67.29  </span></span>
-<span id="cb14-40"><a href="#cb14-40" tabindex="-1"></a><span class="co">#&gt;  1st Qu.:174.77   1st Qu.: 167.05  </span></span>
-<span id="cb14-41"><a href="#cb14-41" tabindex="-1"></a><span class="co">#&gt;  Median :253.72   Median : 402.55  </span></span>
-<span id="cb14-42"><a href="#cb14-42" tabindex="-1"></a><span class="co">#&gt;  Mean   :274.80   Mean   : 554.89  </span></span>
-<span id="cb14-43"><a href="#cb14-43" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.:361.03   3rd Qu.: 754.81  </span></span>
-<span id="cb14-44"><a href="#cb14-44" tabindex="-1"></a><span class="co">#&gt;  Max.   :634.26   Max.   :2056.80</span></span></code></pre></div>
+<span id="cb14-39"><a href="#cb14-39" tabindex="-1"></a><span class="co">#&gt;  Min.   : 94.69   Min.   :  30.93  </span></span>
+<span id="cb14-40"><a href="#cb14-40" tabindex="-1"></a><span class="co">#&gt;  1st Qu.:231.06   1st Qu.: 167.04  </span></span>
+<span id="cb14-41"><a href="#cb14-41" tabindex="-1"></a><span class="co">#&gt;  Median :292.31   Median : 392.57  </span></span>
+<span id="cb14-42"><a href="#cb14-42" tabindex="-1"></a><span class="co">#&gt;  Mean   :332.27   Mean   : 480.18  </span></span>
+<span id="cb14-43"><a href="#cb14-43" tabindex="-1"></a><span class="co">#&gt;  3rd Qu.:403.43   3rd Qu.: 582.54  </span></span>
+<span id="cb14-44"><a href="#cb14-44" tabindex="-1"></a><span class="co">#&gt;  Max.   :634.26   Max.   :1686.49</span></span></code></pre></div>
 <p>In this case, there is nothing too obvious that leads to the error
 (an important check is to make sure that you have enough presences in a
-split; too few presences will generally lead to errors).</p>
+split; too few presences will generally lead to errors; you can use
+<code>tidysdm::check_split_balance()</code> to investigate split balance
+).</p>
 <p>We can now extract the workflow and refit it to the split to confirm
 that we have isolated the problem:</p>
 <div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>gam_workflow <span class="ot">&lt;-</span> <span class="fu">extract_workflow</span>(lacerta_models, <span class="at">id =</span> <span class="st">&quot;default_gam&quot;</span>)</span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>faulty_gam <span class="ot">&lt;-</span> <span class="fu">fit</span>(gam_workflow, <span class="fu">training</span>(problem_split))</span></code></pre></div>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>faulty_gam <span class="ot">&lt;-</span> <span class="fu">fit</span>(gam_workflow, <span class="fu">training</span>(problem_split))</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="co">#&gt; Warning in newton(lsp = lsp, X = G$X, y = G$y, Eb = G$Eb, UrS = G$UrS, L = G$L,</span></span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="co">#&gt; : Fitting terminated with step failure - check results carefully</span></span></code></pre></div>
 <p>The next step would be to dig deeper into the data, trying to
 understand whether there are some outliers that are problematic. The
-specific steps will depend on the algorithm that is giving problems.</p>
+specific steps will depend on the algorithm that is giving problems.
+Note that some algorithms, such as GAMs, tend to be fragile with small
+datasets.</p>
 </div>
 
 

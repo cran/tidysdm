@@ -1,6 +1,6 @@
 Package: tidysdm
 Title: Species Distribution Models with Tidymodels
-Version: 1.0.0
+Version: 1.0.2
 Authors@R: c(
     person("Michela", "Leonardi", role = "aut"),
     person("Margherita", "Colucci", role = "aut"),
@@ -24,19 +24,19 @@ URL: https://github.com/EvolEcolGroup/tidysdm,
 BugReports: https://github.com/EvolEcolGroup/tidysdm/issues
 RoxygenNote: 7.3.2
 Depends: tidymodels, spatialsample, R (>= 3.5.0)
-Imports: DALEX, dials, dplyr, ggplot2, lubridate, magrittr, maxnet,
-        methods, parsnip, patchwork, recipes, rsample, rlang (>=
-        1.0.0), stats, stars, sf, terra, tibble, tune, workflows,
+Imports: DALEX, dials, dplyr, ggplot2, lubridate, maxnet, methods,
+        parsnip, patchwork, recipes, rsample, rlang (>= 1.0.0), stats,
+        stars, sf, terra, tibble, tune, xgboost, workflows,
         workflowsets, yardstick
 Suggests: blockCV, data.table, DALEXtra, doParallel, earth, kernlab,
         knitr, overlapping, pastclim (>= 2.0.0), ranger, rgbif,
         rmarkdown, spelling, stacks, testthat (>= 3.0.0), tidyterra,
-        vdiffr, xgboost, ggpattern, RhpcBLASctl
+        vdiffr, ggpattern, RhpcBLASctl
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 LazyData: true
 NeedsCompilation: no
-Packaged: 2025-03-05 17:16:30 UTC; andrea
+Packaged: 2025-08-22 16:34:18 UTC; andrea
 Author: Michela Leonardi [aut],
   Margherita Colucci [aut],
   Andrea Vittorio Pozzi [aut],
@@ -45,4 +45,4 @@ Author: Michela Leonardi [aut],
   Andrea Manica [aut, cre]
 Maintainer: Andrea Manica <am315@cam.ac.uk>
 Repository: CRAN
-Date/Publication: 2025-03-05 17:40:02 UTC
+Date/Publication: 2025-08-22 17:40:02 UTC
