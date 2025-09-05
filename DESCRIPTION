@@ -1,6 +1,6 @@
 Package: tidysdm
 Title: Species Distribution Models with Tidymodels
-Version: 1.0.2
+Version: 1.0.3
 Authors@R: c(
     person("Michela", "Leonardi", role = "aut"),
     person("Margherita", "Colucci", role = "aut"),
@@ -29,14 +29,14 @@ Imports: DALEX, dials, dplyr, ggplot2, lubridate, maxnet, methods,
         stars, sf, terra, tibble, tune, xgboost, workflows,
         workflowsets, yardstick
 Suggests: blockCV, data.table, DALEXtra, doParallel, earth, kernlab,
-        knitr, overlapping, pastclim (>= 2.0.0), ranger, rgbif,
+        knitr, mgcv, overlapping, pastclim (>= 2.0.0), ranger, rgbif,
         rmarkdown, spelling, stacks, testthat (>= 3.0.0), tidyterra,
         vdiffr, ggpattern, RhpcBLASctl
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 LazyData: true
 NeedsCompilation: no
-Packaged: 2025-08-22 16:34:18 UTC; andrea
+Packaged: 2025-09-05 07:58:10 UTC; andrea
 Author: Michela Leonardi [aut],
   Margherita Colucci [aut],
   Andrea Vittorio Pozzi [aut],
@@ -45,4 +45,4 @@ Author: Michela Leonardi [aut],
   Andrea Manica [aut, cre]
 Maintainer: Andrea Manica <am315@cam.ac.uk>
 Repository: CRAN
-Date/Publication: 2025-08-22 17:40:02 UTC
+Date/Publication: 2025-09-05 17:30:08 UTC
