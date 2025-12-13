@@ -1,6 +1,6 @@
 Package: tidysdm
 Title: Species Distribution Models with Tidymodels
-Version: 1.0.3
+Version: 1.0.4
 Authors@R: c(
     person("Michela", "Leonardi", role = "aut"),
     person("Margherita", "Colucci", role = "aut"),
@@ -15,14 +15,14 @@ Description: Fit species distribution models (SDMs) using the 'tidymodels' frame
   as well as a number of specialised functions to process occurrences
   for contemporary and palaeo datasets. The full 
   functionalities of the package are described
-  in Leonardi et al. (2023) <doi:10.1101/2023.07.24.550358>.
+  in Leonardi et al. (2024) <doi:10.1111/2041-210X.14406>.
 License: AGPL (>= 3)
 Encoding: UTF-8
 Language: en-GB
 URL: https://github.com/EvolEcolGroup/tidysdm,
         https://evolecolgroup.github.io/tidysdm/
 BugReports: https://github.com/EvolEcolGroup/tidysdm/issues
-RoxygenNote: 7.3.2
+RoxygenNote: 7.3.3
 Depends: tidymodels, spatialsample, R (>= 3.5.0)
 Imports: DALEX, dials, dplyr, ggplot2, lubridate, maxnet, methods,
         parsnip, patchwork, recipes, rsample, rlang (>= 1.0.0), stats,
@@ -36,7 +36,7 @@ VignetteBuilder: knitr
 Config/testthat/edition: 3
 LazyData: true
 NeedsCompilation: no
-Packaged: 2025-09-05 07:58:10 UTC; andrea
+Packaged: 2025-12-13 21:28:05 UTC; andrea
 Author: Michela Leonardi [aut],
   Margherita Colucci [aut],
   Andrea Vittorio Pozzi [aut],
@@ -45,4 +45,4 @@ Author: Michela Leonardi [aut],
   Andrea Manica [aut, cre]
 Maintainer: Andrea Manica <am315@cam.ac.uk>
 Repository: CRAN
-Date/Publication: 2025-09-05 17:30:08 UTC
+Date/Publication: 2025-12-13 21:50:02 UTC
