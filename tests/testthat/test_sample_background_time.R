@@ -70,7 +70,8 @@ test_that("sample_background_time samples in the right places", {
     length(pts_in_polys(
       terra::vect(
         bg_dist_max %>%
-          dplyr::filter(time_step == as.Date("1952-01-01"))
+          dplyr::filter(time_step == as.Date("1952-01-01")),
+        crs = "+proj=longlat +datum=WGS84"
       ), max_buffer
     )) == n_pt[3]
   )
@@ -86,7 +87,8 @@ test_that("sample_background_time samples in the right places", {
     length(pts_in_polys(
       terra::vect(
         bg_dist_max %>%
-          dplyr::filter(time_step == as.Date("1952-01-01"))
+          dplyr::filter(time_step == as.Date("1952-01-01")),
+        crs = "+proj=longlat +datum=WGS84"
       ), max_buffer
     )) == 0
   )
@@ -113,10 +115,13 @@ test_that("sample_background_time samples in the right places", {
   expect_true(
     length(
       pts_in_polys(
-        terra::vect(bg_dist_max %>%
-          dplyr::filter(
-            time_step == as.Date("1952-01-01")
-          )), max_buffer
+        terra::vect(
+          bg_dist_max %>%
+            dplyr::filter(
+              time_step == as.Date("1952-01-01")
+            ),
+          crs = "+proj=longlat +datum=WGS84"
+        ), max_buffer
       )
     ) > 0
   )
@@ -166,7 +171,6 @@ test_that("sample_background_time samples in the right places", {
 # nolint end
 
 
-
 test_that("sample_background_time returns the correct objects", {
   bg_dist_max <- sample_background_time(locations,
     n = n_pt, raster = grid_raster, lubridate_fun = pastclim::ybp2date,
@@ -190,6 +194,20 @@ test_that("sample_background_time returns the correct objects", {
   # this should be a sf with presences
   expect_true(inherits(bg_dist_max, "sf"))
   expect_true(all(levels(bg_dist_max$class) == c("presence", "background")))
+  # the name of the geometry column should not matter
+  locations_sf_geom <- sf::st_set_geometry(locations_sf, "geom")
+  set.seed(123)
+  bg_dist_max_geom <- sample_background_time(locations_sf_geom,
+    n = n_pt, raster = grid_raster, lubridate_fun = pastclim::ybp2date,
+    method = c("dist_max", buf_dist),
+    return_pres = TRUE
+  )
+  expect_true(inherits(bg_dist_max_geom, "sf"))
+  expect_identical(table(bg_dist_max_geom$class), table(bg_dist_max$class))
+  expect_identical(
+    sf::st_coordinates(bg_dist_max_geom %>% dplyr::filter(class == "presence")),
+    sf::st_coordinates(locations_sf)
+  )
 
   # test error with incorrect n_per_time_step
   expect_error(
@@ -197,10 +215,23 @@ test_that("sample_background_time returns the correct objects", {
       n = c(10, 20), raster = grid_raster, lubridate_fun = pastclim::ybp2date,
       method = c("dist_max", buf_dist),
       return_pres = TRUE
-    ), "length of 'n_per_time_step' should be the same"
+    ), "length of 'n_per_time_step' should be the same as the number of layers"
   )
 })
 
+
+test_that("sample_background_time warns with the presences of the time step", {
+  # 60 points are requested for the fourth time step (3 years BP), which has
+  # only 55 non-NA cells and one presence
+  expect_warning(
+    sample_background_time(locations,
+      n = c(0, 0, 0, 60, 0), raster = grid_raster,
+      lubridate_fun = pastclim::ybp2date, return_pres = FALSE
+    ),
+    "(1 presences) than the requested 60",
+    fixed = TRUE
+  )
+})
 
 
 # note that due to shallow copying, the following code will change the raster if
@@ -242,4 +273,47 @@ test_that("sample_background_time treats time correctly", {
       return_pres = FALSE
     ), "the units of the time axis of the raster are not defined"
   )
+})
+
+test_that("sample_background_time works with stars", {
+  # use a copy of the raster, as the time axis might have been changed above
+  this_raster <- terra::deepcopy(grid_raster)
+  pastclim::time_bp(this_raster) <- 0:4
+  grid_stars <- stars::st_as_stars(this_raster, as_attributes = FALSE)
+  d <- stars::st_dimensions(grid_stars)
+  d$time$refsys <- terra::timeInfo(this_raster)$step[1]
+  stars::st_dimensions(grid_stars) <- d
+  set.seed(123)
+  bg_stars <- sample_background_time(locations,
+    n = n_pt, raster = grid_stars, lubridate_fun = pastclim::ybp2date,
+    method = c("dist_max", buf_dist),
+    return_pres = FALSE
+  )
+  set.seed(123)
+  bg_raster <- sample_background_time(locations,
+    n = n_pt, raster = this_raster, lubridate_fun = pastclim::ybp2date,
+    method = c("dist_max", buf_dist),
+    return_pres = FALSE
+  )
+  expect_identical(bg_stars, bg_raster)
+  # stars with POSIXct times
+  terra::time(this_raster) <- lubridate::date_decimal(terra::time(this_raster))
+  grid_stars <- stars::st_as_stars(this_raster, as_attributes = FALSE)
+  set.seed(123)
+  bg_stars <- sample_background_time(locations,
+    n = n_pt, raster = grid_stars, lubridate_fun = pastclim::ybp2date,
+    method = c("dist_max", buf_dist),
+    return_pres = FALSE
+  )
+  expect_true(all(n_pt[3:5] == table(bg_stars$time_step)))
+  # stars with Date times
+  terra::time(this_raster) <- as.Date(terra::time(this_raster))
+  grid_stars <- stars::st_as_stars(this_raster, as_attributes = FALSE)
+  set.seed(123)
+  bg_stars_date <- sample_background_time(locations,
+    n = n_pt, raster = grid_stars, lubridate_fun = pastclim::ybp2date,
+    method = c("dist_max", buf_dist),
+    return_pres = FALSE
+  )
+  expect_true(all(n_pt[3:5] == table(bg_stars_date$time_step)))
 })

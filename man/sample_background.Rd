@@ -19,7 +19,7 @@ sample_background(
 variables. These can be defined in \code{coords}, unless they have standard
 names (see details below).}
 
-\item{raster}{the \link[terra:SpatRaster-class]{terra::SpatRaster} or \code{stars} from which cells will be
+\item{raster}{the \link[terra:SpatRaster]{terra::SpatRaster} or \code{stars} from which cells will be
 sampled (the first layer will be used to determine which cells are NAs, and
 thus can not be sampled). If sampling is "bias", then the sampling
 probability will be proportional to the values on the first layer (i.e.
@@ -66,4 +66,17 @@ the biased sampling effort.
 }
 \details{
 Note that the units of distance depend on the projection of the raster.
+}
+\examples{
+data(lacerta)
+lacerta <- sf::st_as_sf(lacerta, coords = c("longitude", "latitude"))
+sf::st_crs(lacerta) <- 4326
+land_mask <- terra::readRDS(system.file("extdata/lacerta_land_mask.rds",
+  package = "tidysdm"
+))
+set.seed(123)
+lacerta_bg <- sample_background(lacerta,
+  raster = land_mask, n = 500, method = "random"
+)
+table(lacerta_bg$class)
 }

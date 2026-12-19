@@ -19,7 +19,7 @@
 #' bradypus_tb <- tibble::as_tibble(bradypus) %>%
 #'   dplyr::mutate(presence = relevel(
 #'     factor(
-#'       dplyr::case_match(presence, 1 ~ "presence", 0 ~ "absence")
+#'       dplyr::recode_values(presence, 1 ~ "presence", 0 ~ "absence")
 #'     ),
 #'     ref = "presence"
 #'   )) %>%
@@ -64,7 +64,7 @@ maxent <-
     # Capture the arguments in quosures
     args <- list(
       feature_classes = rlang::enquo(feature_classes),
-      regularization_multiplier = regularization_multiplier
+      regularization_multiplier = rlang::enquo(regularization_multiplier)
     )
 
     # Save some empty slots for future parts of the specification

@@ -13,11 +13,17 @@
 #' @param n the number of cells in the grid, defaults to c(10,10), which is also
 #'   the default for [sf::st_make_grid()]
 #' @returns the cell size
+#' @examples
+#' lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
+#'   package = "tidysdm"
+#' ))
+#' grid_cellsize(lacerta_thin)
 #' @export
 
 grid_cellsize <- function(
-    data,
-    n = c(10, 10)) {
+  data,
+  n = c(10, 10)
+) {
   # TODO check that this is an sf object
   grid_box <- sf::st_bbox(data)
   if (is_longlat(data)) {

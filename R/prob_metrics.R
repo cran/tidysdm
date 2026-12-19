@@ -16,6 +16,16 @@
 #'   row of values.
 #' @import yardstick
 #' @name prob_metrics_sf
+#' @examplesIf rlang::is_installed("ranger")
+#' lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
+#'   package = "tidysdm"
+#' ))
+#' lacerta_pred <- lacerta_thin %>%
+#'   dplyr::mutate(.pred_presence = predict(lacerta_ensemble,
+#'     new_data = lacerta_thin
+#'   )$mean)
+#' roc_auc(lacerta_pred, class, .pred_presence)
+#' brier_class(lacerta_pred, class, .pred_presence)
 #'
 NULL
 
@@ -24,7 +34,7 @@ NULL
 #' @rdname prob_metrics_sf
 average_precision.sf <- function(data, ...) {
   data %>%
-    dplyr::as_tibble() %>%
+    sf::st_drop_geometry() %>%
     yardstick::average_precision(...)
 }
 
@@ -33,7 +43,7 @@ average_precision.sf <- function(data, ...) {
 #' @rdname prob_metrics_sf
 brier_class.sf <- function(data, ...) {
   data %>%
-    dplyr::as_tibble() %>%
+    sf::st_drop_geometry() %>%
     yardstick::brier_class(...)
 }
 
@@ -42,7 +52,7 @@ brier_class.sf <- function(data, ...) {
 #' @rdname prob_metrics_sf
 classification_cost.sf <- function(data, ...) {
   data %>%
-    dplyr::as_tibble() %>%
+    sf::st_drop_geometry() %>%
     yardstick::classification_cost(...)
 }
 
@@ -51,7 +61,7 @@ classification_cost.sf <- function(data, ...) {
 #' @rdname prob_metrics_sf
 gain_capture.sf <- function(data, ...) {
   data %>%
-    dplyr::as_tibble() %>%
+    sf::st_drop_geometry() %>%
     yardstick::gain_capture(...)
 }
 
@@ -60,7 +70,7 @@ gain_capture.sf <- function(data, ...) {
 #' @rdname prob_metrics_sf
 mn_log_loss.sf <- function(data, ...) {
   data %>%
-    dplyr::as_tibble() %>%
+    sf::st_drop_geometry() %>%
     yardstick::mn_log_loss(...)
 }
 
@@ -69,7 +79,7 @@ mn_log_loss.sf <- function(data, ...) {
 #' @rdname prob_metrics_sf
 pr_auc.sf <- function(data, ...) {
   data %>%
-    dplyr::as_tibble() %>%
+    sf::st_drop_geometry() %>%
     yardstick::pr_auc(...)
 }
 
@@ -78,7 +88,7 @@ pr_auc.sf <- function(data, ...) {
 #' @rdname prob_metrics_sf
 roc_auc.sf <- function(data, ...) {
   data %>%
-    dplyr::as_tibble() %>%
+    sf::st_drop_geometry() %>%
     yardstick::roc_auc(...)
 }
 
@@ -87,7 +97,7 @@ roc_auc.sf <- function(data, ...) {
 #' @rdname prob_metrics_sf
 roc_aunp.sf <- function(data, ...) {
   data %>%
-    dplyr::as_tibble() %>%
+    sf::st_drop_geometry() %>%
     yardstick::roc_aunp(...)
 }
 
@@ -96,6 +106,6 @@ roc_aunp.sf <- function(data, ...) {
 #' @rdname prob_metrics_sf
 roc_aunu.sf <- function(data, ...) {
   data %>%
-    dplyr::as_tibble() %>%
+    sf::st_drop_geometry() %>%
     yardstick::roc_aunu(...)
 }

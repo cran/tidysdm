@@ -8,19 +8,24 @@
 #' @param .col the column containing the presences
 #' @param presence_level the string used to define the presence level of `.col`
 #' @returns TRUE if correctly formatted
+#' @examples
+#' lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
+#'   package = "tidysdm"
+#' ))
+#' check_sdm_presence(lacerta_thin, class)
 #' @export
 
 check_sdm_presence <- function(
-    .data,
-    .col,
-    presence_level = "presence") {
+  .data,
+  .col,
+  presence_level = "presence"
+) {
   .col <- rlang::enquo(.col) %>%
     rlang::quo_get_expr() %>%
     rlang::as_string()
-  presence_level <- rlang::enquo(presence_level) %>%
-    rlang::quo_get_expr() %>%
-    rlang::as_string()
-  browser
+  if (!rlang::is_string(presence_level)) {
+    stop("presence_level should be a single string")
+  }
   # extract the column if .data is a dataframe
   if (inherits(.data, "data.frame")) {
     x <- .data %>% dplyr::pull(.col)

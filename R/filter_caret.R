@@ -26,21 +26,22 @@
 #' @keywords internal
 #' @noRd
 
-filter_cor_caret <- function(x,
+filter_cor_caret <- function(x = NULL,
                              cutoff = NULL,
                              verbose = FALSE,
                              cor_type = "pearson",
-                             to_keep = NULL) {
+                             to_keep = NULL,
+                             r_mat = NULL) {
   if (is.null(cutoff)) {
     cutoff <- 0.7
   }
+  # use precomputed correlation matrix when provided
+  x <- if (!is.null(r_mat)) r_mat else stats::cor(x, method = cor_type)
   var_names <- colnames(x)
-  # create a correlation matrix
-  x <- stats::cor(x, method = cor_type)
   diag(x) <- NA
   #  x <- abs(x) # nolint
   if (!is.null(to_keep)) {
-    if (!any(to_keep %in% var_names)) {
+    if (!all(to_keep %in% var_names)) {
       stop("to_keep should only include numeric variables in x")
     }
     # check that the variables to keep are not too highly correlated to start
@@ -48,7 +49,7 @@ filter_cor_caret <- function(x,
     if (length(to_keep) > 1) {
       x_keep <- x[to_keep, to_keep]
       # diag(x_keep)<-NA #nolint
-      if (any(x_keep > cutoff, na.rm = TRUE)) {
+      if (any(abs(x_keep) > cutoff, na.rm = TRUE)) {
         stop(
           "some variables in `to_keep` have a correlation higher ",
           "than the `cutoff`"
@@ -65,10 +66,13 @@ filter_cor_caret <- function(x,
     x <- x[
       !var_names %in%
         names(which(max_cor_vs_keep > cutoff)),
-      !var_names %in% names(which(max_cor_vs_keep > cutoff))
+      !var_names %in% names(which(max_cor_vs_keep > cutoff)),
+      drop = FALSE
     ]
     x <-
-      x[!dimnames(x)[[1]] %in% to_keep, !dimnames(x)[[1]] %in% to_keep]
+      x[!dimnames(x)[[1]] %in% to_keep, !dimnames(x)[[1]] %in% to_keep,
+        drop = FALSE
+      ]
   }
   filter_output <- filter_caret_algorithm(
     x = x,
@@ -92,20 +96,23 @@ filter_caret_algorithm <-
     var_num <- dim(x)[1]
     var_names <- dimnames(x)[[1]]
 
+    # with fewer than two variables, there is nothing to filter
+    if (var_num < 2) {
+      passed_filter <- as.character(var_names)
+      attr(passed_filter, "to_remove") <- character(0)
+      return(passed_filter)
+    }
+
     x <- abs(x)
 
     # re-ordered columns based on max absolute correlation
     original_order <- 1:var_num
 
-    average_corr <-
-      function(x) {
-        mean(x, na.rm = TRUE)
-      }
     tmp <- x
     diag(tmp) <- NA
 
     max_abs_cor_order <-
-      order(apply(tmp, 2, average_corr), decreasing = TRUE)
+      order(colMeans(tmp, na.rm = TRUE), decreasing = TRUE)
     x <- x[max_abs_cor_order, max_abs_cor_order]
     new_order <- original_order[max_abs_cor_order]
     rm(tmp)
@@ -116,7 +123,7 @@ filter_caret_algorithm <-
     diag(x2) <- NA
 
     for (i in 1:(var_num - 1)) {
-      if (!any(x2[!is.na(x2)] > cutoff)) {
+      if (!any(x2 > cutoff, na.rm = TRUE)) {
         if (verbose) {
           message("All correlations <=", cutoff, "\n")
         }
@@ -126,10 +133,12 @@ filter_caret_algorithm <-
         next
       }
       for (j in (i + 1):var_num) {
-        if (!col_to_delete[i] && !col_to_delete[j]) {
+        if (!col_to_delete[j]) {
           if (x[i, j] > cutoff) {
             mn1 <- mean(x2[i, ], na.rm = TRUE)
-            mn2 <- mean(x2[-j, ], na.rm = TRUE)
+            # caret::findCorrelation() used x2[-j, ] (all rows except j), which
+            # is a bug; compare against row j instead
+            mn2 <- mean(x2[j, ], na.rm = TRUE)
             if (verbose) {
               message(
                 "Compare row",
@@ -151,6 +160,7 @@ filter_caret_algorithm <-
               if (verbose) {
                 message(" so flagging column", new_order[i], "\n")
               }
+              break
             } else {
               col_to_delete[j] <- TRUE
               x2[j, ] <- NA

@@ -9,13 +9,21 @@
 #' to the full training dataset before making predictions.
 #'
 #' @param ... not used, this function just creates an empty `simple_ensemble`
-#'   object. Members are added with `add_best_candidates()`
+#'   object. Members are added with [add_member()]
 #' @returns an empty `simple_ensemble`. This is a tibble with columns:
 #' * `wflow_id`: the name of the workflows for which the best model was
 #'   chosen
 #' * `workflow`: the trained workflow objects
 #' * `metrics`: metrics based on the crossvalidation resampling used
 #'   to tune the models
+#' @examples
+#' # an empty simple ensemble, to which members are added with add_member()
+#' # (here the glm and cart workflows of a workflow set)
+#' two_class_ens <- simple_ensemble() %>%
+#'   add_member(workflowsets::two_class_res[c(1, 2, 4, 5), ],
+#'     metric = "roc_auc"
+#'   )
+#' two_class_ens
 #' @export
 
 simple_ensemble <- function(...) {
@@ -43,7 +51,7 @@ print.simple_ensemble <- function(x, ...) {
     rlang::inform(c("\nAvailable metrics:", attr(x, "metrics")))
     rlang::inform(c("\nMetric used to tune workflows:", attr(x, "best_metric")))
   } else {
-    rlang::inform("\nThis object is empty; add models with `add_members()`")
+    rlang::inform("\nThis object is empty; add models with `add_member()`")
   }
 }
 

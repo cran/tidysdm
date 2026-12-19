@@ -22,8 +22,8 @@ sample_background_time(
 variables. These can be defined in \code{coords}, unless they have standard
 names (see details below).}
 
-\item{raster}{the \link[terra:SpatRaster-class]{terra::SpatRaster}, \code{stars} or \link[terra:SpatRaster-class]{terra::SpatRasterDataset}
-from which cells will be sampled. If a \link[terra:SpatRaster-class]{terra::SpatRasterDataset}, the
+\item{raster}{the \link[terra:SpatRaster]{terra::SpatRaster}, \code{stars} or \link[terra:SpatRasterDataset]{terra::SpatRasterDataset}
+from which cells will be sampled. If a \link[terra:SpatRasterDataset]{terra::SpatRasterDataset}, the
 first dataset will be used to define which cells are valid, and which are
 NAs.}
 
@@ -51,7 +51,7 @@ object}
 tibble}
 
 \item{time_buffer}{the buffer on the time axis around presences that defines
-their effect when sampling background with method 'max_dist'. If set to
+their effect when sampling background with method 'dist_max'. If set to
 zero, presences have an effect only on the time step to which they are
 assigned in \code{raster}; if a positive value, it defines the number of days
 before and after the date provided in the \code{time} column for which the
@@ -79,12 +79,35 @@ that are in multiple buffers are not oversampled. This is also referred to as
 "thickening".
 \item 'bias': background points are sampled according to a surface representing
 the biased sampling effort. Note that the surface for each time step is
-normalised to sum to 1;use \code{n_per_time_step} to affect sampling effort within
-each time step.
+normalised to sum to 1; use \code{n_per_time_step} to affect sampling effort
+within each time step.
 }
 }
 \details{
 Note that the time axis of the raster should be in \code{POSIXct} or
-\code{Date} format, or use `tstep="years"'. See \code{\link[terra:time]{terra::time()}} for details on
+\code{Date} format, or use \code{tstep="years"}. See \code{\link[terra:time]{terra::time()}} for details on
 how to set the time axis.
+}
+\examples{
+# a small raster with three time steps
+grid_raster <- terra::rast(matrix(1:64, ncol = 8, byrow = TRUE),
+  extent = terra::ext(c(-2, 2, -2, 2)), crs = "lonlat"
+)
+grid_raster <- c(grid_raster, grid_raster, grid_raster)
+terra::time(grid_raster) <- as.Date(
+  c("2000-01-01", "2010-01-01", "2020-01-01")
+)
+# presences with their dates
+locations <- data.frame(
+  lon = c(0.8, 1.9, 0.7, 0.4, 0.45),
+  lat = c(1.3, -1.8, -0.9, 1.2, 1.25),
+  time = lubridate::ymd(c(
+    "2000-03-01", "2010-06-01", "2010-07-01", "2020-01-01", "2020-02-01"
+  ), tz = "UTC")
+)
+set.seed(123)
+sample_background_time(locations,
+  raster = grid_raster, n_per_time_step = c(3, 3, 3),
+  coords = c("lon", "lat")
+)
 }

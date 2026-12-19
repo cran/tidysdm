@@ -19,7 +19,7 @@ clamp_predictors(x, training, .col, use_na)
 \method{clamp_predictors}{SpatRasterDataset}(x, training, .col, use_na = FALSE)
 }
 \arguments{
-\item{x}{a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}}, \code{stars} or \code{\link[terra:SpatRaster-class]{terra::SpatRasterDataset}} to
+\item{x}{a \code{\link[terra:SpatRaster]{terra::SpatRaster}}, \code{stars} or \code{\link[terra:SpatRasterDataset]{terra::SpatRasterDataset}} to
 clamp.}
 
 \item{training}{the training dataset (a \code{\link{data.frame}} or a \code{\link[sf:sf]{sf::sf}}
@@ -36,12 +36,27 @@ range.}
 \item{...}{additional arguments specific to a given object type}
 }
 \value{
-a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} or \code{\link[terra:SpatRaster-class]{terra::SpatRasterDataset}} clamped to
+a \code{\link[terra:SpatRaster]{terra::SpatRaster}} or \code{\link[terra:SpatRasterDataset]{terra::SpatRasterDataset}} clamped to
 the ranges in \code{training}
 }
 \description{
-This function clamps the environmental variables in a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}}
-or \code{\link[terra:SpatRaster-class]{terra::SpatRasterDataset}} so that their minimum and maximum values do
+This function clamps the environmental variables in a \code{\link[terra:SpatRaster]{terra::SpatRaster}}
+or \code{\link[terra:SpatRasterDataset]{terra::SpatRasterDataset}} so that their minimum and maximum values do
 not exceed the range in the training dataset.
+}
+\examples{
+lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
+  package = "tidysdm"
+))
+climate_future <- terra::readRDS(
+  system.file("extdata/lacerta_climate_future_10m.rds", package = "tidysdm")
+)
+# keep only the predictors in the raster
+lacerta_train <- lacerta_thin \%>\%
+  dplyr::select(dplyr::all_of(c("class", names(climate_future))))
+climate_clamped <- clamp_predictors(climate_future,
+  training = lacerta_train, .col = class
+)
+climate_clamped
 }
 \keyword{extrapolation}

@@ -143,7 +143,7 @@ lacerta_models <-
 lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
   package = "tidysdm"
 ))
-set.seed(123)
+set.seed(8)
 lacerta_thin <- lacerta_thin[sample(
   seq_len(nrow(lacerta_thin)),
   nrow(lacerta_thin) / 7

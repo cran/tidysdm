@@ -3,6 +3,7 @@
 \name{tss}
 \alias{tss}
 \alias{tss.data.frame}
+\alias{tss.sf}
 \title{TSS - True Skill Statistics}
 \usage{
 tss(data, ...)
@@ -17,6 +18,8 @@ tss(data, ...)
   event_level = "first",
   ...
 )
+
+\method{tss}{sf}(data, ...)
 }
 \arguments{
 \item{data}{Either a data.frame containing the columns specified by the truth
@@ -61,7 +64,7 @@ same as the number of groups.
 The True Skills Statistic, which is defined as
 }
 \details{
-\emph{sensitivity}+\emph{specificity} +1
+\emph{sensitivity} + \emph{specificity} - 1
 
 This function is a wrapper around \code{\link[yardstick:j_index]{yardstick::j_index()}}, another name for
 the same quantity. Note that this function takes the classes as predicted by

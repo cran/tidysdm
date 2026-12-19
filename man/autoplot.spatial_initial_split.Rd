@@ -13,15 +13,15 @@ Note that only resamples made from
 this function will not work for
 resamples made with non-spatial tibbles or data.frames.}
 
-\item{...}{Options passed to \code{\link[ggplot2:ggsf]{ggplot2::geom_sf()}}.}
+\item{...}{Options passed to \code{\link[ggplot2:geom_sf]{ggplot2::geom_sf()}}.}
 
-\item{alpha}{Opacity, passed to \code{\link[ggplot2:ggsf]{ggplot2::geom_sf()}}.
+\item{alpha}{Opacity, passed to \code{\link[ggplot2:geom_sf]{ggplot2::geom_sf()}}.
 Values of alpha range from 0 to 1, with lower values corresponding to more
 transparent colors.}
 }
 \value{
 A ggplot object with each fold assigned a color, made using
-\code{\link[ggplot2:ggsf]{ggplot2::geom_sf()}}.
+\code{\link[ggplot2:geom_sf]{ggplot2::geom_sf()}}.
 }
 \description{
 This method provides a good visualization method for a spatial
@@ -36,7 +36,7 @@ convention for a standard \code{initial_split} object
 
 set.seed(123)
 block_initial <- spatial_initial_split(boston_canopy,
-  prop = 1 / 5, spatial_block_cv
+  prop_test = 1 / 5, spatial_block_cv
 )
 autoplot(block_initial)
 }

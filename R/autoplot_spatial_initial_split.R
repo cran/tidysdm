@@ -24,7 +24,7 @@
 #'
 #' set.seed(123)
 #' block_initial <- spatial_initial_split(boston_canopy,
-#'   prop = 1 / 5, spatial_block_cv
+#'   prop_test = 1 / 5, spatial_block_cv
 #' )
 #' autoplot(block_initial)
 #' @importFrom ggplot2 autoplot
@@ -36,6 +36,6 @@ autoplot.spatial_initial_split <- function(object, ..., alpha = 0.6) {
     "spatial_rsplit"
   )(object, alpha = alpha, ...)
   p$data$.class. <- p$data$.class. %>%
-    dplyr::case_match("Assessment" ~ "Testing", "Analysis" ~ "Training")
+    dplyr::recode_values("Assessment" ~ "Testing", "Analysis" ~ "Training")
   p
 }

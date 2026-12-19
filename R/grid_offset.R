@@ -11,10 +11,16 @@
 #' [spatialsample::spatial_block_cv].
 #' @param data a [sf::sf] dataset used to size the grid
 #' @returns the grid offset
+#' @examples
+#' lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
+#'   package = "tidysdm"
+#' ))
+#' grid_offset(lacerta_thin)
 #' @export
 
 grid_offset <- function(
-    data) {
+  data
+) {
   # TODO check that this is an sf object
   grid_box <- sf::st_bbox(data)
   if (is_longlat(data)) {

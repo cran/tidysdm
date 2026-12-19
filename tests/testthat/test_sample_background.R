@@ -32,7 +32,15 @@ test_that("sample_background samples in the right places", {
     return_pres = FALSE
   )
   # we should now check that some points are outside the buffers
-  expect_true(length(pts_in_polys(terra::vect(bg_random), max_buffer)) < 25)
+  expect_true(
+    length(
+      pts_in_polys(
+        terra::vect(bg_random,
+          crs = "+proj=longlat +datum=WGS84"
+        ), max_buffer
+      )
+    ) < 25
+  )
   # some points conside with the presences
   expect_true(
     any(
@@ -53,7 +61,11 @@ test_that("sample_background samples in the right places", {
   )
   # all are within the max buffer
   expect_true(
-    length(pts_in_polys(terra::vect(bg_max), max_buffer)) == nrow(bg_max)
+    length(pts_in_polys(
+      terra::vect(bg_max,
+        crs = "+proj=longlat +datum=WGS84"
+      ), max_buffer
+    )) == nrow(bg_max)
   )
 
   # and now use the values as bias
@@ -121,6 +133,13 @@ test_that("handling of data frames and sf objects", {
     "There are fewer available cells for raster 'NA' (3 presences) than the requested 100 background points. Only 55 will be returned.", # nolint
     fixed = TRUE
   )
+  # no warning if we request exactly the number of available cells
+  expect_no_warning(
+    bg_all <- sample_background(locations_sf,
+      raster = grid_raster, n = 55
+    )
+  )
+  expect_identical(sum(bg_all$class == "background"), 55L)
   locations_sf <- locations_sf %>% dplyr::bind_cols(sf::st_coordinates(.))
   expect_no_error(sample_background(locations_sf,
     coords = c("X", "Y"),
@@ -154,6 +173,28 @@ test_that("sample_background works with stars", {
     raster = stars::st_as_stars(grid_raster, as_attributes = TRUE),
     return_pres = FALSE
   ))
+})
+
+test_that("sample_background bias with n = 1 returns exactly 1 point", {
+  r <- terra::rast(nrows = 2, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 2)
+  terra::values(r) <- c(0, 0, 0, 1)
+  pts <- data.frame(x = 0.5, y = 0.5)
+  bg1 <- sample_background(pts, r, n = 1, method = "bias", return_pres = FALSE)
+  expect_identical(nrow(bg1), 1L)
+  expect_identical(terra::cellFromXY(r, cbind(bg1$x, bg1$y)), 4)
+})
+
+test_that("sample_background bias returns points in the order of sample()", {
+  # as with sample(prob = ), a cell with a very large weight comes first
+  r <- terra::rast(nrows = 2, ncols = 2, xmin = 0, xmax = 2, ymin = 0, ymax = 2)
+  terra::values(r) <- c(1, 1, 1e9, 1)
+  pts <- data.frame(x = 0.5, y = 0.5)
+  set.seed(123)
+  first_cell <- replicate(20, {
+    bg <- sample_background(pts, r, n = 2, method = "bias", return_pres = FALSE)
+    terra::cellFromXY(r, cbind(bg$x[1], bg$y[1]))
+  })
+  expect_true(all(first_cell == 3))
 })
 
 # nolint start

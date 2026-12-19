@@ -1,40 +1,72 @@
 #' Create a formula for gam
 #'
 #' This function takes the formula from a recipe, and turns numeric predictors
-#' into smooths with a given k. This formula can be passed to a workflow or
+#' into smooths with a given k (other predictors, such as factors, are included
+#' as linear terms). This formula can be passed to a workflow or
 #' workflow set when fitting a gam.
 #' @param object a [recipes::recipe], already trained
 #' @param k the *k* value for the smooth
 #' @returns a formula
+#' @examples
+#' lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
+#'   package = "tidysdm"
+#' ))
+#' lacerta_rec <- recipe(lacerta_thin, formula = class ~ .)
+#' gam_formula(lacerta_rec)
+#' gam_formula(lacerta_rec, k = 5)
 #' @export
 gam_formula <- function(object, k = 10) {
-  base_formula <- object %>%
-    recipes::prep() %>%
-    stats::formula()
+  prepped <- if (recipes::fully_trained(object)) {
+    object
+  } else {
+    recipes::prep(object)
+  }
+  base_formula <- stats::formula(prepped)
   predictors <- rsample::form_pred(base_formula)
-  # Now check which predictors are numeric, and thus should be used in smooths
-  predictors_type <- object$var_info$type[match(
-    predictors,
-    object$var_info$variable
-  )]
-  predictors_numeric <- predictors[!is.na(
-    unlist(
-      lapply(predictors_type, function(table) match("numeric", table))
+  # Check predictor types in prepped term_info (handles derived columns such as
+  # those from step_pca() or step_dummy())
+  term_info <- prepped$term_info
+  predictors_type <- term_info$type[match(predictors, term_info$variable)]
+  is_num <- !is.na(
+    vapply(predictors_type, function(tbl) match("numeric", tbl), integer(1))
+  )
+  predictors_numeric <- predictors[is_num]
+  # Keep binary (0/1) derived numeric columns (e.g. from step_dummy()) linear
+  # when retained training data are available
+  if (length(predictors_numeric) > 0L && isTRUE(prepped$retain)) {
+    juiced <- recipes::juice(prepped, dplyr::all_of(predictors_numeric))
+    has_spread <- vapply(
+      juiced,
+      function(col) length(unique(col[!is.na(col)])) > 2L,
+      logical(1)
     )
-  )]
-  if (length(predictors_numeric) > 1) {
-    rhs <- paste0("s(", predictors, ", k = ", k, ")", collapse = " + ")
+    predictors_numeric <- predictors_numeric[has_spread]
+  }
+  if (length(predictors_numeric) > 0L) {
+    num_names <- vapply(
+      predictors_numeric,
+      function(nm) deparse1(as.name(nm), backtick = TRUE),
+      character(1)
+    )
+    rhs <- paste0("s(", num_names, ", k = ", k, ")", collapse = " + ")
   } else {
     stop(
       "there are no numeric predictors; a gam does not really ",
       "make much sense..."
     )
   }
-  predictors_factor <- predictors[!predictors %in% predictors_numeric]
-  if (length(predictors_factor)) {
-    rhs <- paste(rhs, predictors_factor, collapse = "+")
+  # other predictors are added as linear terms
+  predictors_linear <- predictors[!predictors %in% predictors_numeric]
+  if (length(predictors_linear) > 0L) {
+    lin_names <- vapply(
+      predictors_linear,
+      function(nm) deparse1(as.name(nm), backtick = TRUE),
+      character(1)
+    )
+    rhs <- paste(c(rhs, lin_names), collapse = " + ")
   }
-  stats::formula(paste(form_resp(base_formula), "~", rhs))
+  resp_name <- deparse1(as.name(form_resp(base_formula)), backtick = TRUE)
+  stats::formula(paste(resp_name, "~", rhs))
 }
 
 #' Get the response variable from a formula

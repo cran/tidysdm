@@ -236,7 +236,7 @@ We generate a problematic dataset by subsampling the lacerta dataset:
 lacerta_thin <- readRDS(system.file("extdata/lacerta_thin_all_vars.rds",
   package = "tidysdm"
 ))
-set.seed(123)
+set.seed(8)
 lacerta_thin <- lacerta_thin[sample(
   seq_len(nrow(lacerta_thin)),
   nrow(lacerta_thin) / 7
@@ -288,7 +288,7 @@ lacerta_models <-
 
 We see that one of the folds gives us an error when using GAMs. The error 
 ("Fitting terminated with step failure - check results carefully") comes from the
-gam function in the package `mgcv`. A quick google on StackOverflow[https://stats.stackexchange.com/questions/576273/gam-model-warning-message-step-failure-in-theta-estimation] gives us
+gam function in the package `mgcv`. A quick search on [Cross Validated](https://stats.stackexchange.com/questions/576273/gam-model-warning-message-step-failure-in-theta-estimation) gives us
 an idea of where this error comes from.
 
 We start by extracting the results of the gam fits:
@@ -332,3 +332,11 @@ The next step would be to dig deeper into the data, trying to understand whether
 there are some outliers that are problematic. The specific steps will depend on the
 algorithm that is giving problems. Note that some algorithms, such as GAMs,
 tend to be fragile with small datasets.
+
+# Further reading
+
+The [`tidysdm` website](https://evolecolgroup.github.io/tidysdm/) has
+further articles, available only online: an [application with
+palaeodata](https://evolecolgroup.github.io/tidysdm/articles/a1_palaeodata_application.html), and [examples of
+additional tidymodels features](https://evolecolgroup.github.io/tidysdm/articles/a2_tidymodels_additions.html), such as
+categorical predictors, explaining models with DALEX and stacking.

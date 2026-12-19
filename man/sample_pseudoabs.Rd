@@ -19,7 +19,7 @@ sample_pseudoabs(
 variables. These can be defined in \code{coords}, unless they have standard
 names (see details below).}
 
-\item{raster}{the \link[terra:SpatRaster-class]{terra::SpatRaster} or \code{stars} from which cells will be
+\item{raster}{the \link[terra:SpatRaster]{terra::SpatRaster} or \code{stars} from which cells will be
 sampled}
 
 \item{n}{number of pseudoabsence points to sample}
@@ -66,4 +66,19 @@ around presences
 with the two values of 'dist_disc' defining the minimum and maximum distance
 from presences.
 }
+}
+\examples{
+data(lacerta)
+lacerta <- sf::st_as_sf(lacerta, coords = c("longitude", "latitude"))
+sf::st_crs(lacerta) <- 4326
+land_mask <- terra::readRDS(system.file("extdata/lacerta_land_mask.rds",
+  package = "tidysdm"
+))
+set.seed(123)
+# pseudo-absences at least 50 km from any presence
+lacerta_pa <- sample_pseudoabs(lacerta,
+  raster = land_mask, n = 500,
+  method = c("dist_min", km2m(50))
+)
+table(lacerta_pa$class)
 }

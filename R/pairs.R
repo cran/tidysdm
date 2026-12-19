@@ -1,3 +1,6 @@
+# declare S3 class for S4 dispatch
+setOldClass("stars")
+
 #' Pairwise matrix of scatterplot for stars objects
 #'
 #' Pairs plot of attributes for `stars` objects. This is equivalent to
@@ -55,14 +58,18 @@ setMethod(
 
     n <- prod(dim(x))
     maxcells <- pmin(n, maxcells)
-    ix <- sample(n, maxcells, replace = FALSE)
-    d <- sapply(names(x),
-      function(name, x = NULL, index = NULL) {
-        x[[name]][index]
-      },
-      x = x, index = ix, simplify = FALSE
-    ) %>%
-      as.data.frame()
+    cols <- if (maxcells >= n) {
+      lapply(x, as.vector)
+    } else {
+      ix <- sort.int(sample.int(n, maxcells))
+      lapply(x, function(arr) arr[ix])
+    }
+    names(cols) <- names(x)
+    d <- structure(
+      cols,
+      class = "data.frame",
+      row.names = .set_row_names(maxcells)
+    )
 
     dots <- list(...)
     cex <- dots$cex

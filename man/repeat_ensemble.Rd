@@ -8,7 +8,7 @@ repeat_ensemble(...)
 }
 \arguments{
 \item{...}{not used, this function just creates an empty \code{repeat_ensemble}
-object. Members are added with \code{add_best_candidates()}}
+object. Repeats are added with \code{\link[=add_repeat]{add_repeat()}}}
 }
 \value{
 an empty \code{repeat_ensemble}
@@ -20,4 +20,10 @@ be combined in a simple way (e.g. by taking either the mean or median). Each
 \code{\link{simple_ensemble}} contains the best version of a each given model type
 following turning; all simple ensembles will need to have the same metric
 estimated during the cross-validation process.
+}
+\examples{
+# an empty repeat ensemble, to which repeats are added with add_repeat()
+rep_ens <- repeat_ensemble() \%>\%
+  add_repeat(list(lacerta_ensemble, lacerta_ensemble))
+rep_ens
 }

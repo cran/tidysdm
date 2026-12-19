@@ -8,8 +8,27 @@
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-Fit species distribution models (SDMs) using the 'tidymodels' framework, which provides a standardised interface to define models and process their outputs. 'tidysdm' expands 'tidymodels' by providing methods for spatial objects, models and metrics specific to SDMs, as well as a number of specialised functions to process occurrences for contemporary and palaeo datasets. The full functionalities of the package are described in Leonardi et al. (2024) < doi:10.1111/2041-210X.14406>.
+Fit species distribution models (SDMs) using the 'tidymodels' framework, which provides a standardised interface to define models and process their outputs. 'tidysdm' expands 'tidymodels' by providing methods for spatial objects, models and metrics specific to SDMs, as well as a number of specialised functions to process occurrences for contemporary and palaeo datasets. The full functionalities of the package are described in Leonardi et al. (2024) \doi{10.1111/2041-210X.14406}.
 }
+\section{Learning tidysdm}{
+
+Start with the overview vignette, \code{vignette("tidysdm", package = "tidysdm")},
+a step-by-step tutorial on fitting SDMs to contemporary species data.
+Further articles are on the package website
+(\url{https://evolecolgroup.github.io/tidysdm/}), and two of them are only
+available there:
+\itemize{
+\item \href{https://evolecolgroup.github.io/tidysdm/articles/a1_palaeodata_application.html}{Application with palaeodata}:
+SDMs for time-scattered (palaeontological, archaeozoological,
+archaeological) data.
+\item \href{https://evolecolgroup.github.io/tidysdm/articles/a2_tidymodels_additions.html}{Examples of additional tidymodels features}:
+categorical predictors, explaining models with DALEX, initial splits with
+a test set, stacking and more.
+\item Troubleshooting models that fail, also installed with the package:
+\code{vignette("a3_troubleshooting", package = "tidysdm")}.
+}
+}
+
 \seealso{
 Useful links:
 \itemize{
@@ -24,6 +43,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Andrea Manica \email{am315@cam.ac.uk}
   \item Michela Leonardi
   \item Margherita Colucci
   \item Andrea Vittorio Pozzi
@@ -33,6 +53,7 @@ Authors:
 Other contributors:
 \itemize{
   \item Ben Tupper [contributor]
+  \item Ondrej Pelanek [contributor]
 }
 
 }

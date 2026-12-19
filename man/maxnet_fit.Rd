@@ -29,7 +29,7 @@ maxnet_fit(
 \item{addsamplestobackground}{logical, if TRUE then add to the background any
 presence sample that is not already there}
 
-\item{...}{currently not used.}
+\item{...}{additional arguments passed to \code{\link[maxnet:maxnet]{maxnet::maxnet()}}.}
 }
 \value{
 Maxnet returns an object of class \code{maxnet}, which is a list
@@ -67,7 +67,7 @@ data("bradypus", package = "maxnet")
 bradypus_tb <- tibble::as_tibble(bradypus) \%>\%
   dplyr::mutate(presence = relevel(
     factor(
-      dplyr::case_match(presence, 1 ~ "presence", 0 ~ "absence")
+      dplyr::recode_values(presence, 1 ~ "presence", 0 ~ "absence")
     ),
     ref = "presence"
   ))

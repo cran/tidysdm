@@ -101,8 +101,10 @@ ggplot() +
   guides(fill = "none")
 
 ## -----------------------------------------------------------------------------
-iberia_proj4 <-
-  "+proj=aea +lon_0=-4.0 +lat_1=36.8 +lat_2=42.6 +lat_0=39.7 +datum=WGS84 +units=m +no_defs"
+iberia_proj4 <- paste(
+  "+proj=aea +lon_0=-4.0 +lat_1=36.8 +lat_2=42.6 +lat_0=39.7",
+  "+datum=WGS84 +units=m +no_defs"
+)
 
 ## -----------------------------------------------------------------------------
 land_mask <- terra::project(land_mask, y = iberia_proj4)
@@ -537,10 +539,42 @@ lacerta_rep_ens
 # usethis::use_data(lacerta_rep_ens, overwrite = TRUE)
 
 ## ----fig.width=6, fig.height=4------------------------------------------------
-lacerta_rep_ens <- predict_raster(lacerta_rep_ens, climate_present,
+autoplot(lacerta_rep_ens)
+
+## -----------------------------------------------------------------------------
+lacerta_rep_ens %>% collect_metrics()
+
+## ----fig.width=6, fig.height=4------------------------------------------------
+lacerta_rep_ens_plot <- predict_raster(lacerta_rep_ens, climate_present,
   fun = c("mean", "median")
 )
 ggplot() +
-  geom_spatraster(data = lacerta_rep_ens, aes(fill = median)) +
+  geom_spatraster(data = lacerta_rep_ens_plot, aes(fill = median)) +
   scale_fill_terrain_c()
+
+## -----------------------------------------------------------------------------
+# first we calibrate the model
+lacerta_rep_ens <- calib_class_thresh(lacerta_rep_ens,
+  class_thresh = "tss_max",
+  metric_thresh = c("boyce_cont", 0.5)
+)
+
+## ----fig.width=6, fig.height=4------------------------------------------------
+# predict with the majority class across repeats
+prediction_binary_repens <- predict_raster(lacerta_rep_ens,
+  climate_present,
+  type = "class",
+  fun = "median",
+  class_thresh = c("tss_max"),
+  class_fun = "majority",
+  metric_thresh = c("boyce_cont", 0.5)
+)
+
+ggplot() +
+  geom_spatraster(
+    data = prediction_binary_repens,
+    aes(fill = binary_median.majority)
+  ) +
+  geom_sf(data = lacerta_thin %>% filter(class == "presence")) +
+  scale_fill_discrete(na.value = "transparent")
 

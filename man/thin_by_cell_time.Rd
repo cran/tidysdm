@@ -19,12 +19,12 @@ thin_by_cell_time(
 variables. These can be defined in \code{coords}, unless they have standard
 names (see details below).}
 
-\item{raster}{A \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} or \code{stars} object that defined the grid
+\item{raster}{A \code{\link[terra:SpatRaster]{terra::SpatRaster}} or \code{stars} object that defined the grid
 with layers corresponding to the time slices (times should be set as either
-POSIXlt or "years", see \code{\link[terra:time]{terra::time()}} for details), or a
-\code{\link[terra:SpatRaster-class]{terra::SpatRasterDataset}} where the first dataset will be used (again,
-times for that dataset should be set as either POSIXlt or "years")
-\code{terra::time()}}
+\code{POSIXct}, \code{Date} or \code{"years"}, see \code{\link[terra:time]{terra::time()}} for details), or a
+\code{\link[terra:SpatRasterDataset]{terra::SpatRasterDataset}} where the first dataset will be used (again,
+times for that dataset should be set as either \code{POSIXct}, \code{Date} or
+\code{"years"}).}
 
 \item{coords}{a vector of length two giving the names of the "x" and "y"
 coordinates, as found in \code{data}. If left to NULL, the function will try to
@@ -63,4 +63,24 @@ a manner equivalent to \code{\link[terra:aggregate]{terra::aggregate()}}). Note 
 object, the function will transform the coordinates to the same projection as
 the \code{raster} (recommended); if \code{data} is a data.frame, it is up to the user
 to ensure that the coordinates are in the correct units.
+}
+\examples{
+# a small raster with three time steps
+grid_raster <- terra::rast(matrix(1:64, ncol = 8, byrow = TRUE),
+  extent = terra::ext(c(-2, 2, -2, 2)), crs = "lonlat"
+)
+grid_raster <- c(grid_raster, grid_raster, grid_raster)
+terra::time(grid_raster) <- as.Date(
+  c("2000-01-01", "2010-01-01", "2020-01-01")
+)
+# presences with their dates
+locations <- data.frame(
+  lon = c(0.8, 1.9, 0.7, 0.4, 0.45),
+  lat = c(1.3, -1.8, -0.9, 1.2, 1.25),
+  time = lubridate::ymd(c(
+    "2000-03-01", "2010-06-01", "2010-07-01", "2020-01-01", "2020-02-01"
+  ), tz = "UTC")
+)
+# keep one presence per cell and time step
+thin_by_cell_time(locations, raster = grid_raster, coords = c("lon", "lat"))
 }

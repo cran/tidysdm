@@ -11,7 +11,7 @@ thin_by_cell(data, raster, coords = NULL, drop_na = TRUE, agg_fact = NULL)
 variables. These can be defined in \code{coords}, unless they have standard
 names (see details below).}
 
-\item{raster}{A \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} or \code{stars} object that defined the grid}
+\item{raster}{A \code{\link[terra:SpatRaster]{terra::SpatRaster}} or \code{stars} object that defined the grid}
 
 \item{coords}{a vector of length two giving the names of the "x" and "y"
 coordinates, as found in \code{data}. If left to NULL, the function will try to
@@ -41,4 +41,16 @@ manner equivalent to \code{\link[terra:aggregate]{terra::aggregate()}}). Note th
 object, the function will transform the coordinates to the same projection as
 the \code{raster} (recommended); if \code{data} is a data.frame, it is up to the user
 to ensure that the coordinates are in the correct units.
+}
+\examples{
+data(lacerta)
+lacerta <- sf::st_as_sf(lacerta, coords = c("longitude", "latitude"))
+sf::st_crs(lacerta) <- 4326
+land_mask <- terra::readRDS(system.file("extdata/lacerta_land_mask.rds",
+  package = "tidysdm"
+))
+nrow(lacerta)
+# keep one presence per cell of the raster
+lacerta_cell <- thin_by_cell(lacerta, raster = land_mask)
+nrow(lacerta_cell)
 }

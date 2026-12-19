@@ -82,7 +82,7 @@ same as the number of groups.
 The True Skills Statistic, which is defined as
 }
 \details{
-\emph{sensitivity}+\emph{specificity} +1
+\emph{sensitivity} + \emph{specificity} - 1
 
 This function calibrates the probability threshold to classify presences to
 maximise the TSS.
@@ -95,8 +95,8 @@ tss_max(two_class_example, truth, Class1)
 
 }
 \seealso{
-Other class probability metrics: 
-\code{\link{boyce_cont}()},
-\code{\link{kap_max}()}
+Other class probability metrics:
+\code{\link[=boyce_cont]{boyce_cont()}},
+\code{\link[=kap_max]{kap_max()}}
 }
 \concept{class probability metrics}

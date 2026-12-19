@@ -3,16 +3,45 @@
 \name{predict_raster}
 \alias{predict_raster}
 \alias{predict_raster.default}
+\alias{predict_raster.simple_ensemble}
+\alias{predict_raster.repeat_ensemble}
 \title{Make predictions for a whole raster}
 \usage{
 predict_raster(object, raster, ...)
 
 \method{predict_raster}{default}(object, raster, filename = "", n = 4, ...)
+
+\method{predict_raster}{simple_ensemble}(
+  object,
+  raster,
+  filename = "",
+  n = 4,
+  type = "prob",
+  fun = "mean",
+  metric_thresh = NULL,
+  class_thresh = NULL,
+  members = FALSE,
+  ...
+)
+
+\method{predict_raster}{repeat_ensemble}(
+  object,
+  raster,
+  filename = "",
+  n = 4,
+  type = "prob",
+  fun = "mean",
+  class_fun = c("majority", "prop"),
+  metric_thresh = NULL,
+  class_thresh = NULL,
+  by_repeat = FALSE,
+  ...
+)
 }
 \arguments{
 \item{object}{the \code{tidymodels} object of interest}
 
-\item{raster}{the \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} or \code{stars} with the input data. It
+\item{raster}{the \code{\link[terra:SpatRaster]{terra::SpatRaster}} or \code{stars} with the input data. It
 has to include levels with the same names as the variables used in \code{object}}
 
 \item{...}{parameters to be passed to the standard \code{predict()} function for
@@ -22,20 +51,41 @@ possible parameters (e.g. \code{\link[=predict.simple_ensemble]{predict.simple_e
 
 \item{filename}{the name of the output file raster file; this is only needed
 to save large rasters, and can be left blank for rasters that can be kept
-in memory.}
+in memory. The file has the layer names, categories and time of the
+returned raster.}
 
 \item{n}{positive integer indicating how many copies the data may be in
 memory at any point in time (it defaults to 4). This is used to determine
 whether rasters can be processed in one go, or in chunks. If you get an out
-of memory error, increase \code{n}. See \code{\link[terra:readwrite]{terra::writeStart()}} for more details.}
+of memory error, increase \code{n}. See \code{\link[terra:writeStart]{terra::writeStart()}} for more details.}
+
+\item{type, fun, class_fun, metric_thresh, class_thresh, members, by_repeat}{arguments passed to \code{\link[=predict.simple_ensemble]{predict.simple_ensemble()}} or
+\code{\link[=predict.repeat_ensemble]{predict.repeat_ensemble()}}.}
 }
 \value{
-a \code{\link[terra:SpatRaster-class]{terra::SpatRaster}} (or \code{stars} if that is the input) with the
+a \code{\link[terra:SpatRaster]{terra::SpatRaster}} (or \code{stars} if that is the input) with the
 predictions
 }
 \description{
 This function allows to use a raster as data to make predictions from a
 variety of \code{tidymodels} objects, such as \code{\link{simple_ensemble}} or
 \code{stacks::stacks}
+}
+\examples{
+\dontshow{if (rlang::is_installed("ranger")) withAutoprint(\{ # examplesIf}
+climate_future <- terra::readRDS(
+  system.file("extdata/lacerta_climate_future_10m.rds", package = "tidysdm")
+)
+pred_future <- predict_raster(lacerta_ensemble, climate_future)
+pred_future
+# binary predictions, with a threshold chosen to maximise TSS
+lacerta_ensemble <- calib_class_thresh(lacerta_ensemble,
+  class_thresh = "tss_max", metric_thresh = c("boyce_cont", 0.7)
+)
+predict_raster(lacerta_ensemble, climate_future,
+  type = "class", class_thresh = "tss_max",
+  metric_thresh = c("boyce_cont", 0.7)
+)
+\dontshow{\}) # examplesIf}
 }
 \keyword{predict}

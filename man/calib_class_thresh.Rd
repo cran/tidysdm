@@ -2,9 +2,18 @@
 % Please edit documentation in R/calib_class_thresh.R
 \name{calib_class_thresh}
 \alias{calib_class_thresh}
+\alias{calib_class_thresh.default}
+\alias{calib_class_thresh.simple_ensemble}
+\alias{calib_class_thresh.repeat_ensemble}
 \title{Calibrate class thresholds}
 \usage{
 calib_class_thresh(object, class_thresh, metric_thresh = NULL)
+
+\method{calib_class_thresh}{default}(object, class_thresh, metric_thresh = NULL)
+
+\method{calib_class_thresh}{simple_ensemble}(object, class_thresh, metric_thresh = NULL)
+
+\method{calib_class_thresh}{repeat_ensemble}(object, class_thresh, metric_thresh = NULL)
 }
 \arguments{
 \item{object}{an simple_ensemble object}
@@ -41,20 +50,26 @@ pruned, which is defined by \code{metric_thresh}, and how predictions are
 combined. \code{calib_class_threshold} considers the four possible combining
 options available via the parameter \code{fun} in \link{predict.simple_ensemble}; note
 that the weighted functions \code{weighted_mean} and \code{weighted_median} use weights
-based on the metric used to tune the ensemble, and so they might make little
-sense if used in conjunction with a different metric. The updated simple
+based on the metric in \code{metric_thresh} when it is provided, or on the metric
+used to tune the ensemble otherwise. The updated simple
 ensemble contains information on the optimal thresholds for the given
 combination of \code{class_thresh}, \code{metric_thresh} and \code{fun}, and these will be
 used when predicting classes with \link{predict.simple_ensemble}.
 }
 \examples{
 \dontshow{if (rlang::is_installed("earth")) withAutoprint(\{ # examplesIf}
+# for a simple ensemble
 test_ens <- simple_ensemble() \%>\%
   add_member(two_class_res[1:3, ], metric = "roc_auc")
 test_ens <- calib_class_thresh(test_ens, class_thresh = "tss_max")
 test_ens <- calib_class_thresh(test_ens, class_thresh = "kap_max")
 test_ens <- calib_class_thresh(test_ens, class_thresh = c("sens", 0.9))
 collect_class_thresh(test_ens)
+# for a repeat ensemble
+rep_ens_calib <- calib_class_thresh(lacerta_rep_ens,
+  class_thresh = "tss_max"
+)
+collect_class_thresh(rep_ens_calib)
 \dontshow{\}) # examplesIf}
 }
 \keyword{predict}

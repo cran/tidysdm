@@ -5,11 +5,12 @@
 \alias{horses}
 \title{Coordinates of radiocarbon dates for horses}
 \format{
-An \code{tibble} with 1,297 rows and 3 variables:
+A \code{tibble} with 788 rows and 3 variables:
 \describe{
 \item{latitude}{latitudes in degrees}
 \item{longitude}{longitudes in degrees}
-\item{time_bp}{time in years before present}
+\item{time_bp}{time in years before present, as negative numbers (e.g.
+-14000 for 14,000 years ago), as in \code{pastclim}}
 }
 }
 \usage{
